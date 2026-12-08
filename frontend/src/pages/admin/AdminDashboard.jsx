@@ -29,6 +29,7 @@ import {
 } from "react-icons/fa";
 
 import api from "../../api/axios";
+import AdminReports from "./AdminReports";
 import { useAuth } from "../../context/AuthContext";
 
 const navigation = [
@@ -38,6 +39,7 @@ const navigation = [
   { id: "operations", title: "Subscriptions & identity", icon: FaCreditCard },
   { id: "audit", title: "Audit activity", icon: FaClipboardList },
   { id: "analytics", title: "Growth analytics", icon: FaChartLine },
+  { id: "reports", title: "Member reports", icon: FaShieldAlt },
 ];
 
 const cardStyle =
@@ -850,6 +852,7 @@ export default function AdminDashboard() {
               {[["Registrations","registrations"],["Matches created","matches"],["Onboarding completed","completed"]].map(([label,key])=>{const max=Math.max(1,...analytics.points.map(p=>p[key]));return <section key={key} className={cardStyle}><h3 className="font-heading text-xl font-bold">{label}</h3><div className="mt-5 overflow-x-auto"><div className="flex h-44 min-w-[320px] items-end gap-1" role="img" aria-label={label+" daily counts"}>{analytics.points.map(p=><div key={p.day} className="flex h-full flex-1 items-end" title={p.day+": "+p[key]}><div className="w-full rounded-t bg-brand/75" style={{height:(p[key]/max*100)+"%"}}/></div>)}</div><div className="mt-2 flex justify-between text-xs text-gray-400"><span>{analytics.points[0]?.day}</span><span>{analytics.points.at(-1)?.day}</span></div></div><details className="mt-4 text-sm"><summary className="cursor-pointer text-brand-light">View daily values</summary><div className="mt-3 max-h-60 overflow-y-auto">{analytics.points.map(p=><div key={p.day} className="flex justify-between border-b border-white/10 py-2"><span>{p.day}</span><strong>{p[key]}</strong></div>)}</div></details></section>})}
             </>}
           </section>}
+          {activeTab === "reports" && <AdminReports/>}
         </main>
       </div>
       {statusTarget&&<div role="dialog" aria-modal="true" aria-label="Confirm account status" className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4"><section className="ll-surface w-full max-w-md rounded-3xl p-6"><h2 className="font-heading text-2xl font-bold">{statusTarget.isActive?"Suspend":"Activate"} account</h2><p className="mt-3 text-sm text-gray-300">{statusTarget.name}</p>{statusTarget.isActive&&<label className="mt-4 block text-sm">Suspension reason<textarea autoFocus maxLength={500} value={statusReason} onChange={e=>setStatusReason(e.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-dark p-3" rows={3}/></label>}{error&&<p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}<div className="mt-5 flex justify-end gap-3"><button disabled={Boolean(busyId)} onClick={()=>{setStatusTarget(null);setError("");}} className="rounded-xl border border-white/10 px-4 py-3">Cancel</button><button disabled={Boolean(busyId)||(statusTarget.isActive&&!statusReason.trim())} onClick={()=>changeStatus(statusTarget)} className="ll-primary rounded-xl px-4 py-3 disabled:opacity-50">{busyId?"Updating…":"Confirm"}</button></div></section></div>}
