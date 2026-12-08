@@ -1,3 +1,4 @@
+import BlockMemberButton from "../../components/common/BlockMemberButton";
 
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -147,7 +148,8 @@ export default function Matches() {
                                 </span>
                             </div>
 
-                            <div className="p-6">
+                            <div className="space-y-3 p-6">
+                                <BlockMemberButton userId={member.userId} name={member.displayName} onBlocked={id=>setMatches(items=>items.filter(item=>item.member.userId!==id))}/>
                                 <h3 className="font-heading text-xl font-bold">
                                     {member.displayName}
                                     {member.age !== null && `, ${member.age}`}
