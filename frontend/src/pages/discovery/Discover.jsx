@@ -144,52 +144,20 @@ export default function Discover() {
 
 
 
-  useEffect(() => {
-
-
-
-    const canUseAdvancedFilters =
-      membership?.features?.advancedFilters === true;
-
-    const applyAdvancedFilters = async () => {
-      if (!canUseAdvancedFilters) {
-        return;
-      }
-
-      const cleaned = {};
-
-      if (filters.goal) {
-        cleaned.goal = filters.goal;
-      }
-
-      if (filters.interest.trim()) {
-        cleaned.interest = filters.interest.trim();
-      }
-
-      if (filters.occupation.trim()) {
-        cleaned.occupation = filters.occupation.trim();
-      }
-
-      setFilterOpen(false);
-
-      await loadMembers(cleaned);
-    };
-
-    const clearAdvancedFilters = async () => {
-      setFilters({
-        goal: "",
-        interest: "",
-        occupation: "",
-      });
-
-      await loadMembers({});
-    };
-
-
-
-
-    loadMembers();
-  }, [loadMembers]);
+  const canUseAdvancedFilters = membership?.features?.advancedFilters === true;
+  const applyAdvancedFilters = async (event) => {
+    event.preventDefault();
+    if (!canUseAdvancedFilters || loading || actingId) return;
+    const cleaned = Object.fromEntries(Object.entries(filters).map(([key,value]) => [key,value.trim()]).filter(([,value]) => value));
+    setFilterOpen(false);
+    await loadMembers(cleaned);
+  };
+  const clearAdvancedFilters = async () => {
+    setFilters({goal:"",interest:"",occupation:""});
+    setFilterOpen(false);
+    await loadMembers({});
+  };
+  useEffect(() => { loadMembers(); }, [loadMembers]);
 
 
 
@@ -235,7 +203,8 @@ const handleAction = async (member, action) => {
 
     if (action === "like") {
       // Wait until the heart explosion finishes.
-      window.setTimeout(() => {
+      await new Promise(resolve => window.setTimeout(resolve, 1050));
+      {
         setMembers((previous) =>
           previous.filter(
             (item) => item.userId !== member.userId
@@ -249,7 +218,7 @@ const handleAction = async (member, action) => {
             `You liked ${member.displayName}.`
           );
         }
-      }, 1050);
+      }
     } else {
       setMembers((previous) =>
         previous.filter(
@@ -291,39 +260,9 @@ const handleAction = async (member, action) => {
   return (
     <div className="min-h-screen bg-dark text-white">
 
-      {/* HEADER */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#17111f]/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <div className="flex items-center gap-4">
-            <Link
-              to="/dashboard"
-              aria-label="Back to dashboard"
-              className="rounded-xl border border-white/10 p-3 text-gray-300 hover:bg-white/10"
-            >
-              <FaArrowLeft />
-            </Link>
 
-            <div>
-              <h1 className="font-heading text-xl font-bold sm:text-2xl">
-                Discover People
-              </h1>
-              <p className="mt-1 text-xs text-gray-500">
-                Find your next meaningful connection
-              </p>
-            </div>
-          </div>
 
-          <Link
-            to="/matches"
-            className="flex items-center gap-2 rounded-xl border border-brand/30 bg-brand/10 px-4 py-3 text-xs font-bold text-brand-light hover:bg-brand/20"
-          >
-            <FaHeart />
-            My Matches
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-7">
 
         {/* INTRO */}
         <section className="relative mb-8 overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-r from-[#51243f] via-[#2a1c39] to-[#1a172a] p-7 sm:p-10">
@@ -391,12 +330,24 @@ const handleAction = async (member, action) => {
           </button>
         </div>
 
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={()=>setFilterOpen(v=>!v)} aria-expanded={filterOpen} className="rounded-xl border border-brand/30 bg-brand/10 px-4 py-2.5 text-sm font-semibold text-brand-light">{filterOpen?"Hide filters":"Discovery filters"}{!canUseAdvancedFilters?" · Plus / VIP":""}</button>
+          {Object.keys(appliedFilters).length > 0 && <button disabled={loading || Boolean(actingId)} type="button" onClick={clearAdvancedFilters} className="text-sm text-brand-light underline">Clear filters</button>}
+          <Link to="/matches" className="ml-auto text-sm font-semibold text-brand-light">My matches</Link>
+        </div>
+        {filterOpen && <section className="mb-6 rounded-2xl border border-white/10 bg-dark-card p-5">
+          {canUseAdvancedFilters ? <form onSubmit={applyAdvancedFilters} className="grid gap-4 md:grid-cols-3">
+            <label className="text-sm text-gray-300">Relationship goal<select value={filters.goal} onChange={e=>setFilters(v=>({...v,goal:e.target.value}))} className="mt-2 w-full rounded-lg border border-white/15 bg-dark p-3"><option value="">Any goal</option>{Object.entries(goalLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+            {["interest","occupation"].map(key=><label key={key} className="text-sm capitalize text-gray-300">{key}<input value={filters[key]} maxLength={80} onChange={e=>setFilters(v=>({...v,[key]:e.target.value}))} className="mt-2 w-full rounded-lg border border-white/15 bg-dark p-3" /></label>)}
+            <button disabled={loading || Boolean(actingId)} type="submit" className="rounded-xl bg-brand p-3 text-sm font-semibold">Apply filters</button>
+          </form> : <p className="text-sm text-gray-300">Advanced filters are included with Plus and VIP. <Link to="/premium" className="font-semibold text-brand-light underline">Explore plans</Link></p>}
+        </section>}
         {/* LOADING */}
         {loading && (
           <div className="flex min-h-64 flex-col items-center justify-center gap-4">
             <FaSpinner className="animate-spin text-3xl text-brand" />
             <p className="text-sm text-gray-400">
-              Loading profiles from MongoDB...
+              Finding people you might connect with…
             </p>
           </div>
         )}
@@ -417,7 +368,7 @@ const handleAction = async (member, action) => {
             </p>
 
             <button
-              onClick={loadMembers}
+              onClick={() => loadMembers(appliedFilters)}
               className="mt-6 rounded-xl bg-brand px-6 py-3 text-sm font-semibold hover:bg-brand-dark"
             >
               Try Again
@@ -501,7 +452,7 @@ const handleAction = async (member, action) => {
 
         {/* MEMBER CARDS */}
         {!loading && (
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
             {members.map(member => (
               <article
                 key={member.userId}
