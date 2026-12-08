@@ -336,7 +336,7 @@ export default function MyProfile() {
   const mainPhoto =
     photos.find((item) => item.isPrimary) || photos[0];
 
-  const completion = profile.completionPercentage || 0;
+  const completion = Math.min(100, Math.max(0, Number(profile.completionPercentage) || 0));
   const age = ageFromDate(user?.dateOfBirth);
 
   const goalLabel =
@@ -352,34 +352,9 @@ export default function MyProfile() {
 
   return (
     <div className="min-h-screen bg-dark text-white">
-      {/* TOP NAVIGATION */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#17111f]/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <Link
-            to="/dashboard"
-            className="flex items-center gap-2 font-heading text-xl font-extrabold"
-          >
-            <FaHeart className="text-brand" />
-            Last<span className="-ml-2 text-brand">Link</span>
-          </Link>
 
-          <div className="flex items-center gap-3">
-            <Link
-              to="/dashboard"
-              className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-xs text-gray-300 hover:bg-white/5"
-            >
-              <FaArrowLeft />
-              <span className="hidden sm:inline">Dashboard</span>
-            </Link>
 
-            <span className="rounded-full bg-brand/10 px-3 py-2 text-xs font-semibold capitalize text-brand-light">
-              {user?.membership?.plan || "free"} Member
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl space-y-7 px-5 py-8 sm:px-8">
+      <main className="mx-auto max-w-7xl space-y-7 px-4 py-6 sm:px-7">
 
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-5">
@@ -495,6 +470,7 @@ export default function MyProfile() {
           </div>
         </section>
 
+        <section className="rounded-2xl border border-white/10 bg-dark-card p-5"><div className="flex items-center justify-between gap-3"><h2 className="font-heading text-lg font-semibold">Profile strength</h2><span className="font-bold text-brand-light">{completion}%</span></div><progress value={completion} max={100} aria-label="Profile completion" className="mt-3 h-2 w-full accent-brand"/><p className="mt-2 text-sm text-gray-300">Keep your photos, interests and dating preferences up to date.</p></section>
         {/* STATS */}
         <div className="grid gap-4 sm:grid-cols-3">
           {[
@@ -528,7 +504,7 @@ export default function MyProfile() {
         </div>
 
         {/* DETAILS */}
-        <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+        <div className="grid gap-6 2xl:grid-cols-[1.25fr_0.75fr]">
 
           <div className="space-y-6">
             <section className={cardClass}>
@@ -870,8 +846,7 @@ export default function MyProfile() {
               ))}
 
               <p className="mt-4 text-xs leading-6 text-gray-500">
-                These settings will be applied when we
-                build the member discovery system.
+                Choose whether your age and city are displayed on discovery profiles.
               </p>
             </section>
 
@@ -883,20 +858,17 @@ export default function MyProfile() {
               </h3>
               <p className="mt-3 text-sm leading-7 text-gray-400">
                 More profile visibility and advanced
-                features will become available with
-                future premium subscriptions.
+                features are available on eligible membership plans.
               </p>
-              <span className="mt-5 inline-flex rounded-lg border border-yellow-500/20 px-4 py-2 text-xs text-yellow-200">
-                Coming Soon
-              </span>
+              <Link to="/premium" className="mt-5 inline-flex rounded-xl bg-brand px-4 py-3 text-sm font-semibold">Explore memberships</Link>
             </section>
           </div>
         </div>
 
         {editing && (
-          <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-[#211a2c]/95 p-4 shadow-2xl backdrop-blur">
+          <div className="sticky bottom-20 z-20 lg:bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-[#211a2c]/95 p-4 shadow-2xl backdrop-blur">
             <span className="text-sm text-gray-400">
-              Save changes to update your MongoDB profile.
+              Save changes to update your dating profile.
             </span>
             <button
               disabled={saving}
