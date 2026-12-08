@@ -8,3 +8,10 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 )
+
+// Keep development free of persistent service worker registrations.
+if (import.meta.env.PROD && "serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register(import.meta.env.BASE_URL+"sw.js",{scope:import.meta.env.BASE_URL}).catch(error=>console.warn("LastLink install support unavailable",error.message));
+  });
+}
