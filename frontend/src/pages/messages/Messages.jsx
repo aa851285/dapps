@@ -29,7 +29,6 @@ import {
   FaWifi,
   FaExclamationCircle,
   FaTimes,
-  FaEllipsisV,
 } from "react-icons/fa";
 
 import api, { subscriptionAPI } from "../../api/axios";
@@ -129,6 +128,7 @@ export default function Messages() {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
+  const [unreadOnly, setUnreadOnly] = useState(false);
 
   const [loadingConversations, setLoadingConversations] =
     useState(true);
@@ -184,14 +184,15 @@ export default function Messages() {
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return conversations;
+    const source = unreadOnly ? conversations.filter(item => item.unreadCount > 0) : conversations;
+    if (!query) return source;
 
-    return conversations.filter((conversation) =>
-      conversation.member.displayName
+    return source.filter((conversation) =>
+      (conversation.member?.displayName || "")
         .toLowerCase()
         .includes(query)
     );
-  }, [conversations, search]);
+  }, [conversations, search, unreadOnly]);
 
 
 
@@ -672,7 +673,7 @@ export default function Messages() {
     const body = draft.trim();
     const matchId = activeMatchId;
 
-    if (!body || !matchId || sending) return;
+    if (!body || !matchId || sending || !messagingAccess?.allowed) return;
 
     setSending(true);
     setMessageError("");
@@ -756,60 +757,20 @@ export default function Messages() {
 
   return (
     <div className="min-h-screen bg-[#100d18] text-white">
-      {/* TOP BAR */}
-      <header className="border-b border-white/10 bg-[#17111f]">
-        <div className="mx-auto flex h-[76px] max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-8">
-          <div className="flex items-center gap-4">
-            <Link
-              to="/dashboard"
-              aria-label="Back to dashboard"
-              className="rounded-xl border border-white/10 p-3 text-gray-300 transition hover:bg-white/5"
-            >
-              <FaArrowLeft />
-            </Link>
-
-            <div>
-              <h1 className="font-heading text-xl font-bold sm:text-2xl">
-                Messages
-              </h1>
-
-              <p className="mt-1 text-xs text-gray-500">
-                Private conversations with your matches
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span
-              className={`hidden items-center gap-2 rounded-full border px-3 py-2 text-xs sm:flex ${connected
-                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
-                : "border-yellow-500/20 bg-yellow-500/10 text-yellow-300"
-                }`}
-            >
-              <FaWifi />
-              {connected ? "Live Connected" : "Reconnecting"}
-            </span>
-
-            <Link
-              to="/matches"
-              className="rounded-xl border border-brand/30 bg-brand/10 px-4 py-3 text-xs font-semibold text-brand-light"
-            >
-              <FaHeart className="mr-2 inline" />
-              Matches
-            </Link>
-          </div>
-        </div>
-      </header>
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 pt-4 text-xs sm:px-6">
+        <span role="status" className={connected ? "text-emerald-300" : "text-yellow-300"}><FaWifi className="mr-2 inline"/>{connected ? "Connected" : "Reconnecting · messages can use the API"}</span>
+        <Link to="/matches" className="font-semibold text-brand-light">My matches</Link>
+      </div>
 
       {/* MESSAGING LAYOUT */}
       <main className="mx-auto max-w-[1600px] p-3 sm:p-6">
-        <div className="flex h-[calc(100dvh-112px)] min-h-[520px] overflow-hidden rounded-2xl border border-white/10 bg-[#17111f] shadow-2xl sm:h-[calc(100dvh-124px)]">
+        <div className="flex h-[calc(100dvh-170px)] min-h-[460px] overflow-hidden rounded-2xl border border-white/10 bg-[#17111f] shadow-2xl lg:h-[calc(100dvh-150px)]">
 
           {/* CONVERSATION SIDEBAR */}
           <aside
-            className={`w-full shrink-0 flex-col border-r border-white/10 bg-[#1b1524] md:w-[340px] xl:w-[380px] ${showConversationList
+            className={`w-full shrink-0 flex-col border-r border-white/10 bg-[#1b1524] xl:w-[300px] 2xl:w-[360px] ${showConversationList
               ? "flex"
-              : "hidden md:flex"
+              : "hidden xl:flex"
               }`}
           >
             <div className="border-b border-white/10 p-5">
@@ -830,6 +791,7 @@ export default function Messages() {
                 </div>
               </div>
 
+              <div className="mt-4 flex gap-2" role="group" aria-label="Filter conversations">{[[false,"All"],[true,"Unread"]].map(([value,label]) => <button type="button" key={label} aria-pressed={unreadOnly===value} onClick={()=>setUnreadOnly(value)} className={`rounded-full px-4 py-2 text-xs font-semibold ${unreadOnly===value?"bg-brand/20 text-brand-light":"bg-white/5 text-gray-300"}`}>{label}</button>)}</div>
               {/* SEARCH */}
               <div className="relative mt-5">
                 <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500" />
@@ -840,7 +802,8 @@ export default function Messages() {
                   onChange={(event) =>
                     setSearch(event.target.value)
                   }
-                  placeholder="Search conversations..."
+                  placeholder="Search conversations…"
+                  aria-label="Search conversations"
                   className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-3.5 pl-11 pr-4 text-sm text-white outline-none placeholder:text-gray-500 focus:border-brand"
                 />
               </div>
@@ -881,16 +844,16 @@ export default function Messages() {
                     <p className="mt-5 text-sm font-semibold">
                       {search
                         ? "No conversations found"
-                        : "No conversations yet"}
+                        : unreadOnly ? "You are all caught up" : "No conversations yet"}
                     </p>
 
                     <p className="mt-3 text-xs leading-6 text-gray-500">
                       {search
                         ? "Try another member name."
-                        : "Match with someone to start chatting."}
+                        : unreadOnly ? "Switch to All to see your conversations." : "Match with someone to start chatting."}
                     </p>
 
-                    {!search && (
+                    {!search && !unreadOnly && (
                       <Link
                         to="/discover"
                         className="mt-5 inline-block text-xs font-semibold text-brand-light"
@@ -918,6 +881,7 @@ export default function Messages() {
                           conversation.matchId
                         )
                       }
+                      aria-current={active ? "true" : undefined}
                       className={`flex w-full items-center gap-3 border-b border-white/[0.055] px-5 py-5 text-left transition ${active
                         ? "border-l-[3px] border-l-brand bg-brand/10"
                         : "hover:bg-white/[0.045]"
@@ -979,7 +943,7 @@ export default function Messages() {
           {/* CHAT AREA */}
           <section
             className={`min-w-0 flex-1 flex-col bg-[#15101d] ${showConversationList
-              ? "hidden md:flex"
+              ? "hidden xl:flex"
               : "flex"
               }`}
           >
@@ -1016,7 +980,7 @@ export default function Messages() {
                       onClick={() =>
                         setShowConversationList(true)
                       }
-                      className="rounded-lg p-2 text-gray-400 hover:bg-white/5 md:hidden"
+                      className="rounded-lg p-2 text-gray-400 hover:bg-white/5 xl:hidden"
                     >
                       <FaArrowLeft />
                     </button>
@@ -1045,12 +1009,7 @@ export default function Messages() {
                       Matched
                     </span>
 
-                    <span
-                      title="Additional conversation options coming later"
-                      className="text-gray-600"
-                    >
-                      <FaEllipsisV />
-                    </span>
+
                   </div>
                 </div>
 
@@ -1252,7 +1211,7 @@ export default function Messages() {
                             </h3>
 
                             <p className="mt-1 text-xs leading-6 text-gray-400">
-                              Upgrade to Plus for $19.99/month
+                              Upgrade to Plus
                               to message up to five profiles,
                               or choose VIP for unlimited contacts.
                             </p>
@@ -1293,9 +1252,7 @@ export default function Messages() {
                         value={draft}
 
                         disabled={
-                          !messagingAccess?.allowed ||
-                          !draft.trim() ||
-                          sending
+                          !messagingAccess?.allowed || sending
                         }
                         onChange={(event) =>
                           handleDraftChange(event.target.value)
@@ -1320,7 +1277,7 @@ export default function Messages() {
 
                     <button
                       type="submit"
-                      disabled={!draft.trim() || sending}
+                      disabled={!messagingAccess?.allowed || !draft.trim() || sending}
                       aria-label="Send message"
                       className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-brand text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
                     >
