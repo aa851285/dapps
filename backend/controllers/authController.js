@@ -20,7 +20,8 @@ const registerSchema = z.object({
 
   password: z.string()
     .min(10, "Password must contain at least 10 characters.")
-    .max(128),
+    .max(128)
+    .refine(p => Buffer.byteLength(p, "utf8") <= 72, "Password must be at most 72 UTF-8 bytes."),
 
   dateOfBirth: z.iso.date(),
 
@@ -129,7 +130,7 @@ export const register = async (req, res) => {
       },
     });
 
-    createSession(res, user._id);
+    createSession(res, user._id, user.sessionVersion ?? 0);
 
     return res.status(201).json({
       success: true,
@@ -192,7 +193,7 @@ export const login = async (req, res) => {
     user.lastLoginAt = new Date();
     await user.save();
 
-    createSession(res, user._id);
+    createSession(res, user._id, user.sessionVersion ?? 0);
 
     return res.json({
       success: true,
