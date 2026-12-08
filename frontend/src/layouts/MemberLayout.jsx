@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { FaHeart, FaHome, FaCompass, FaComments, FaUserCircle, FaCrown, FaCreditCard, FaShieldAlt, FaRegHeart, FaBars, FaTimes, FaSignOutAlt } from "react-icons/fa";
+import { FaHeart, FaHome, FaCompass, FaComments, FaUserCircle, FaCrown, FaCreditCard, FaShieldAlt, FaRegHeart, FaBars, FaTimes, FaSignOutAlt, FaBell } from "react-icons/fa";
 import { useAuth } from "../context/AuthContext";
+import { messageAPI } from "../api/axios";
 
 const links = [
   ["/dashboard","Overview",FaHome],
@@ -29,13 +30,31 @@ export default function MemberLayout() {
   const [open,setOpen]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
-  useEffect(()=>setOpen(false),[location.pathname]);
+  const [notificationsOpen,setNotificationsOpen]=useState(false);
+  const [unread,setUnread]=useState([]);
+  const [notificationStatus,setNotificationStatus]=useState("loading");
   useEffect(()=>{
-    if(!open) return;
-    const close=(e)=>{if(e.key==="Escape")setOpen(false);};
+    let active=true, running=false;
+    async function refresh(){
+      if(running || document.visibilityState === "hidden")return;
+      running=true;
+      try{const {data}=await messageAPI.getConversations();if(active){setUnread((data.conversations || []).filter(item=>item.unreadCount>0));setNotificationStatus("ready");}}
+      catch(err){if(active){setUnread([]);setNotificationStatus(err.response?.status===403?"restricted":"unavailable");}}
+      finally{running=false;}
+    }
+    refresh();
+    const timer=window.setInterval(refresh,60000);
+    window.addEventListener("focus",refresh);
+    return ()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",refresh);};
+  },[location.pathname,notificationsOpen,user?.id]);
+  const unreadTotal=unread.reduce((sum,item)=>sum+Number(item.unreadCount || 0),0);
+  useEffect(()=>{setOpen(false);setNotificationsOpen(false);},[location.pathname]);
+  useEffect(()=>{
+    if(!open && !notificationsOpen) return;
+    const close=(e)=>{if(e.key==="Escape"){setOpen(false);setNotificationsOpen(false);}};
     window.addEventListener("keydown",close);
     return ()=>window.removeEventListener("keydown",close);
-  },[open]);
+  },[open,notificationsOpen]);
   async function signOut(){
     if(busy)return;
     setBusy(true);setError("");
@@ -59,8 +78,9 @@ export default function MemberLayout() {
     <div className="min-w-0 lg:ml-60">
       <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#17111f] px-4 py-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3"><FaHeart className="text-brand lg:hidden"/><span className="truncate font-heading text-lg font-bold">{title}</span></div>
-        <div className="flex items-center gap-3"><Link to="/premium" className="rounded-full border border-brand/30 px-3 py-2 text-xs font-semibold text-brand-light">Membership</Link><button type="button" onClick={()=>setOpen(!open)} aria-expanded={open} aria-controls="member-menu" aria-label={open?"Close menu":"Open menu"} className="rounded-lg p-2 lg:hidden">{open?<FaTimes/>:<FaBars/>}</button></div>
+        <div className="flex items-center gap-3"><button type="button" onClick={()=>{setNotificationsOpen(v=>!v);setOpen(false);}} aria-label={`Notifications${unreadTotal ? `, ${unreadTotal} unread messages` : ""}`} aria-expanded={notificationsOpen} aria-controls="member-notifications" className="relative rounded-xl border border-white/10 p-3 text-gray-300"><FaBell/>{unreadTotal>0 && <span className="absolute -right-1 -top-1 rounded-full bg-brand px-1.5 text-[10px] font-bold text-white">{unreadTotal>99?"99+":unreadTotal}</span>}</button><Link to="/premium" className="rounded-full border border-brand/30 px-3 py-2 text-xs font-semibold text-brand-light">Membership</Link><button type="button" onClick={()=>setOpen(!open)} aria-expanded={open} aria-controls="member-menu" aria-label={open?"Close menu":"Open menu"} className="rounded-lg p-2 lg:hidden">{open?<FaTimes/>:<FaBars/>}</button></div>
       </header>
+      {notificationsOpen && <section id="member-notifications" aria-label="Notifications" className="mx-4 mt-3 rounded-2xl border border-white/10 bg-dark-card p-4 sm:ml-auto sm:mr-6 sm:max-w-sm"><div className="flex items-center justify-between"><h2 className="font-heading text-lg font-bold">Unread messages</h2><button type="button" onClick={()=>setNotificationsOpen(false)} aria-label="Close notifications" className="p-2"><FaTimes/></button></div>{notificationStatus==="loading"?<p className="py-4 text-sm text-gray-400">Checking messages…</p>:notificationStatus==="restricted"?<p className="py-4 text-sm text-gray-300">Messaging notifications are unavailable until your account meets the access requirements.</p>:notificationStatus==="unavailable"?<p className="py-4 text-sm text-gray-300">Could not refresh messages. Visit Messages to retry.</p>:unread.length===0?<p className="py-4 text-sm text-gray-400">You are all caught up.</p>:<div className="max-h-64 overflow-y-auto">{unread.map(item=><Link key={item.matchId} to={`/messages?match=${encodeURIComponent(item.matchId)}`} onClick={()=>setNotificationsOpen(false)} className="flex items-center justify-between gap-3 border-b border-white/10 py-3 text-sm"><span className="truncate">{item.member?.displayName || "Member"}</span><span className="shrink-0 text-brand-light">{item.unreadCount} unread</span></Link>)}</div>}<Link to="/messages" onClick={()=>setNotificationsOpen(false)} className="mt-3 block text-sm font-semibold text-brand-light">View all conversations</Link></section>}
       {open && <div id="member-menu" className="border-b border-white/10 bg-[#17111f] p-3 lg:hidden"><nav aria-label="All member pages" className="grid grid-cols-2 gap-1"><Navigation onSelect={()=>setOpen(false)}/></nav><button onClick={signOut} disabled={busy} className="mt-3 flex items-center gap-2 p-3 text-sm"><FaSignOutAlt/>{busy?"Signing out…":"Sign out"}</button>{error && <p role="alert" className="p-3 text-red-300">{error}</p>}</div>}
       <div id="member-content" tabIndex={-1} className="member-content min-w-0 pb-24 lg:pb-0"><Outlet/></div>
     </div>
