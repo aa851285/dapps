@@ -67,3 +67,16 @@ textarea {
 .ll-shell :is(button,a,input,select,textarea,summary):focus-visible { outline:2px solid var(--color-brand-light);outline-offset:3px; }
 .ll-shell button:disabled { cursor:not-allowed; }
 @media(prefers-reduced-motion:reduce){.ll-lift,.ll-shell *{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.01ms!important;}}
+
+/* Premium discovery experience */
+.ll-discovery-photo{aspect-ratio:4/4.6;isolation:isolate;}
+.ll-swipe-photo{touch-action:pan-y;cursor:grab;}
+.ll-swipe-photo:active{cursor:grabbing;}
+.ll-discovery-photo img{transition:transform .16s ease-out;}
+.ll-photo-arrow{position:absolute;top:45%;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#110d1870;color:white;backdrop-filter:blur(8px);}
+.ll-photo-arrow:disabled{opacity:.25;}
+.ll-profile-card{box-shadow:0 24px 70px #08050d80;border-color:#ff86aa22;}
+.ll-pass-button:hover:not(:disabled){background:#ec477b12;border-color:#ec477b77;color:#ff86aa;}
+.ll-sidebar nav{scrollbar-width:thin;scrollbar-color:#50314f transparent;}
+@media(max-width:640px){.ll-discovery .ll-hero{padding:18px;}.ll-discovery-photo{aspect-ratio:4/4.5;}.ll-profile-card{border-radius:24px;}}
+@media(prefers-reduced-motion:reduce){.ll-discovery-photo img{transition:none;}}
