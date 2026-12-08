@@ -1,6 +1,7 @@
 import { blockedIds, isBlocked } from "../models/MemberBlock.js";
 
 import mongoose from "mongoose";
+import {premiumQuota,reserveSuperLike,releaseSuperLike,activateBoost,activeBoostUsers} from "../services/subscription/premiumUsageService.js";
 
 import Profile from "../models/Profile.js";
 import Interaction from "../models/Interaction.js";
@@ -307,13 +308,16 @@ export const discoverMembers = async (req, res) => {
       };
     }
 
-    const profiles = await Profile.find(query)
-      .sort({ updatedAt: -1 })
-      .limit(150)
-      .populate({
-        path: "user",
-        select: "dateOfBirth gender isActive identityVerification.status",
-      });
+    const activeBoosts=await activeBoostUsers();
+    const boostedIds=activeBoosts.map(row=>row.user);
+    const boostedSet=new Set(boostedIds.map(String));
+    const populate={path:"user",select:"dateOfBirth gender isActive identityVerification.status membership"};
+    const [boosted,ordinary]=await Promise.all([
+      Profile.find({...query,$and:[{user:{$in:boostedIds}}]}).sort({updatedAt:-1}).limit(150).populate(populate),
+      Profile.find(query).sort({updatedAt:-1}).limit(150).populate(populate)
+    ]);
+    const profiles=[...new Map([...boosted,...ordinary].map(p=>[String(p._id),p])).values()];
+    profiles.sort((a,b)=>Number(Boolean(b.user&&boostedSet.has(String(b.user._id))&&getMembershipDetails(b.user).isPremium))-Number(Boolean(a.user&&boostedSet.has(String(a.user._id))&&getMembershipDetails(a.user).isPremium)));
 
     // Preserve mutual age/gender compatibility.
     const eligible = profiles.filter(
@@ -365,14 +369,13 @@ export const discoverMembers = async (req, res) => {
 
 export const interactWithMember = async (req, res) => {
   let reservation = null;
+  let superReservation=null;
   let interactionCreated = false;
 
   try {
     const { targetId } = req.params;
 
-    const action = req.path.endsWith("/like")
-      ? "like"
-      : "pass";
+    const action = req.path.endsWith("/super-like")?"super_like":req.path.endsWith("/like")?"like":"pass";
 
     const actorId = req.user._id.toString();
 
@@ -447,6 +450,10 @@ export const interactWithMember = async (req, res) => {
       }
     }
 
+    if(action==="super_like"){
+      superReservation=await reserveSuperLike(req.user);
+      if(!superReservation)return res.status(403).json({success:false,code:"SUPER_LIKE_LIMIT_REACHED",message:"No Super Likes remaining for your plan today.",premiumQuota:await premiumQuota(req.user)});
+    }
     // Save one decision for this pair.
     try {
       await Interaction.create({
@@ -458,6 +465,7 @@ export const interactWithMember = async (req, res) => {
       interactionCreated = true;
     } catch (error) {
       if (error.code === 11000) {
+        if(superReservation){await releaseSuperLike(req.user._id,superReservation);superReservation=null;}
         if (reservation?.reserved) {
           await releaseLike(
             req.user._id,
@@ -486,7 +494,7 @@ export const interactWithMember = async (req, res) => {
     const reciprocal = await Interaction.exists({
       actor: targetId,
       target: req.user._id,
-      action: "like",
+      action: { $in: ["like","super_like"] },
     });
 
     if (!reciprocal) {
@@ -532,6 +540,7 @@ export const interactWithMember = async (req, res) => {
     });
 
   } catch (error) {
+    if(superReservation&&!interactionCreated){try{await releaseSuperLike(req.user._id,superReservation);}catch(e){console.error("Super Like release failed:",e.message);}}
     // Only release an unused reservation.
     // A persisted Like still counts toward the quota.
     if (
@@ -668,11 +677,11 @@ export const getLikesReceived = async (req, res) => {
     // Never invent activity or member profiles.
     const incomingLikes = await Interaction.find({
       target: req.user._id,
-      action: "like",
+      action: { $in: ["like","super_like"] },
     })
       .sort({ createdAt: -1 })
       .limit(200)
-      .select("actor createdAt")
+      .select("actor createdAt action")
       .lean();
 
     const actorIds = incomingLikes.map(
@@ -731,6 +740,7 @@ export const getLikesReceived = async (req, res) => {
         return {
           ...memberCard(profile),
           likedAt: item.createdAt,
+          superLike:item.action==="super_like",
         };
       });
 
@@ -757,3 +767,12 @@ export const getLikesReceived = async (req, res) => {
 };
 
 
+
+export const getPremiumQuota=async(req,res)=>{try{return res.json({success:true,quota:await premiumQuota(req.user)});}catch(e){return res.status(500).json({success:false,message:"Unable to check premium allowance."});}};
+export const startProfileBoost=async(req,res)=>{try{
+ const profile=await getMyApprovedProfile(req.user._id);
+ if(!profile||!profile.photos?.length)return res.status(403).json({success:false,message:"An approved discoverable profile with a photo is required."});
+ const activated=await activateBoost(req.user);
+ const quota=await premiumQuota(req.user);
+ return res.status(activated?200:409).json({success:activated,quota,message:activated?"Your profile boost is active for 30 minutes.":"A boost is already active or your monthly allowance is exhausted."});
+ }catch(e){console.error("Boost error:",e.message);return res.status(500).json({success:false,message:"Unable to activate boost."});}};
