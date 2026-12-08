@@ -265,7 +265,7 @@ const handleAction = async (member, action) => {
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-7">
 
         {/* INTRO */}
-        <section className="relative mb-8 overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-r from-[#51243f] via-[#2a1c39] to-[#1a172a] p-7 sm:p-10">
+        <section className="ll-hero relative mb-8 overflow-hidden rounded-3xl p-7 sm:p-10">
           <div className="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-brand/20 blur-[85px]" />
 
           <div className="relative">
@@ -339,7 +339,7 @@ const handleAction = async (member, action) => {
           {canUseAdvancedFilters ? <form onSubmit={applyAdvancedFilters} className="grid gap-4 md:grid-cols-3">
             <label className="text-sm text-gray-300">Relationship goal<select value={filters.goal} onChange={e=>setFilters(v=>({...v,goal:e.target.value}))} className="mt-2 w-full rounded-lg border border-white/15 bg-dark p-3"><option value="">Any goal</option>{Object.entries(goalLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
             {["interest","occupation"].map(key=><label key={key} className="text-sm capitalize text-gray-300">{key}<input value={filters[key]} maxLength={80} onChange={e=>setFilters(v=>({...v,[key]:e.target.value}))} className="mt-2 w-full rounded-lg border border-white/15 bg-dark p-3" /></label>)}
-            <button disabled={loading || Boolean(actingId)} type="submit" className="rounded-xl bg-brand p-3 text-sm font-semibold">Apply filters</button>
+            <button disabled={loading || Boolean(actingId)} type="submit" className="ll-primary rounded-xl p-3 text-sm font-semibold">Apply filters</button>
           </form> : <p className="text-sm text-gray-300">Advanced filters are included with Plus and VIP. <Link to="/premium" className="font-semibold text-brand-light underline">Explore plans</Link></p>}
         </section>}
         {/* LOADING */}
@@ -369,7 +369,7 @@ const handleAction = async (member, action) => {
 
             <button
               onClick={() => loadMembers(appliedFilters)}
-              className="mt-6 rounded-xl bg-brand px-6 py-3 text-sm font-semibold hover:bg-brand-dark"
+              className="mt-6 ll-primary rounded-xl px-6 py-3 text-sm font-semibold hover:bg-brand-dark"
             >
               Try Again
             </button>
@@ -456,7 +456,7 @@ const handleAction = async (member, action) => {
             {members.map(member => (
               <article
                 key={member.userId}
-                className="group overflow-hidden rounded-3xl border border-white/10 bg-[#211a2c] transition duration-300 hover:-translate-y-1 hover:border-brand/30 hover:shadow-2xl hover:shadow-brand/5"
+                className="ll-surface ll-lift group overflow-hidden rounded-3xl transition duration-300 hover:-translate-y-1 hover:border-brand/30 hover:shadow-2xl hover:shadow-brand/5"
               >
                 {/* PROFILE PHOTO */}
                 <div className="relative aspect-[4/4.5] overflow-hidden bg-[#382b43]">
@@ -465,7 +465,7 @@ const handleAction = async (member, action) => {
                       src={member.primaryPhoto}
                       alt={`${member.displayName}'s profile`}
                       loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                      loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center">
