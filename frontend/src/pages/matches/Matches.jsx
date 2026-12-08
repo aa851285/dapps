@@ -18,6 +18,8 @@ import api from "../../api/axios";
 
 export default function Matches() {
     const [matches, setMatches] = useState([]);
+    const [search, setSearch] = useState("");
+    const visibleMatches = matches.filter(({member}) => (member?.displayName || "").toLowerCase().includes(search.trim().toLowerCase()));
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -47,37 +49,9 @@ export default function Matches() {
 
     return (
         <div className="min-h-screen bg-dark text-white">
-            <header className="border-b border-white/10 bg-[#17111f]">
-                <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-                    <div className="flex items-center gap-4">
-                        <Link
-                            to="/dashboard"
-                            aria-label="Back to dashboard"
-                            className="rounded-xl border border-white/10 p-3 text-gray-300"
-                        >
-                            <FaArrowLeft />
-                        </Link>
-                        <div>
-                            <h1 className="font-heading text-2xl font-bold">
-                                My Matches
-                            </h1>
-                            <p className="mt-1 text-xs text-gray-500">
-                                People you mutually liked
-                            </p>
-                        </div>
-                    </div>
 
-                    <Link
-                        to="/discover"
-                        className="flex items-center gap-2 rounded-xl bg-brand px-4 py-3 text-xs font-semibold"
-                    >
-                        <FaCompass />
-                        Discover
-                    </Link>
-                </div>
-            </header>
 
-            <main className="mx-auto max-w-6xl px-5 py-9 sm:px-8">
+            <main className="mx-auto max-w-6xl px-4 py-6 sm:px-7">
                 <div className="mb-8 rounded-3xl border border-brand/20 bg-gradient-to-r from-[#48243c] to-[#20182e] p-8">
                     <div className="mb-4 flex items-center gap-3 text-brand-light">
                         <FaHeart size={25} />
@@ -146,8 +120,10 @@ export default function Matches() {
                     </div>
                 )}
 
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {matches.map(({ matchId, member, matchedAt }) => (
+                {!loading && matches.length > 0 && <label className="mb-5 block text-sm text-gray-300">Search your matches<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name" className="mt-2 block w-full max-w-md rounded-xl border border-white/15 bg-dark-card p-3 text-white"/></label>}
+                {!loading && matches.length > 0 && visibleMatches.length === 0 && <p className="py-8 text-center text-gray-400">No matches found for this search.</p>}
+                <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+                    {!loading && !error && visibleMatches.map(({ matchId, member, matchedAt }) => (
                         <article
                             key={matchId}
                             className="overflow-hidden rounded-2xl border border-white/10 bg-dark-card"
@@ -157,6 +133,7 @@ export default function Matches() {
                                     <img
                                         src={member.primaryPhoto}
                                         alt={member.displayName}
+                                        loading="lazy"
                                         className="h-full w-full object-cover"
                                     />
                                 ) : (
