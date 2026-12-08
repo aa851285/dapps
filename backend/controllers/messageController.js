@@ -1,3 +1,4 @@
+import { blockedIds, isBlocked } from "../models/MemberBlock.js";
 import mongoose from "mongoose";
 import Match from "../models/Match.js";
 import Message from "../models/Message.js";
@@ -45,16 +46,19 @@ const serializeMessage = (
 async function getAuthorizedMatch(matchId, userId) {
   if (!validId(matchId)) return null;
 
-  return Match.findOne({
+  const match = await Match.findOne({
     _id: matchId,
     members: userId,
     status: "active",
   });
+  const other = match?.members.find(id=>String(id)!==String(userId));
+  return other && !(await isBlocked(userId,other)) ? match : null;
 }
 
 // GET /api/messages/conversations
 export const getConversations = async (req, res) => {
   try {
+    const excluded = new Set((await blockedIds(req.user._id)).map(String));
     const matches = await Match.find({
         members: req.user._id,
         status: "active",
@@ -79,6 +83,7 @@ export const getConversations = async (req, res) => {
           id.toString() !== req.user._id.toString()
         );
 
+        if (!otherId || excluded.has(String(otherId))) return null;
         const [member, profile, lastMessage, unread] =
         await Promise.all([
           User.findById(otherId).select(
