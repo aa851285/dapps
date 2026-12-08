@@ -3,18 +3,19 @@ import {
   TRIAL_HOURS,
 } from "../../config/membershipPlans.js";
 
+const validDate = value => {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : null;
+};
+
 export function getMembershipDetails(user) {
   const membership = user.membership || {};
 
   const now = Date.now();
 
-  const trialEndsAt = membership.trialEndsAt ?
-    new Date(membership.trialEndsAt) :
-    null;
-
-  const periodEndsAt = membership.currentPeriodEndsAt ?
-    new Date(membership.currentPeriodEndsAt) :
-    null;
+  const trialEndsAt = validDate(membership.trialEndsAt);
+  const periodEndsAt = validDate(membership.currentPeriodEndsAt);
 
   const trialActive =
     membership.status === "trialing" &&
@@ -26,6 +27,7 @@ export function getMembershipDetails(user) {
   // The payment webhook will maintain this state later.
   const paidActive = ["plus", "vip"].includes(membership.plan) &&
     membership.status === "active" &&
+    membership.paymentProvider === "stripe" &&
     periodEndsAt !== null &&
     periodEndsAt.getTime() > now;
 
