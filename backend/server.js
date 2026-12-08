@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { Server } from "socket.io";
 
 import messageRoutes from "./routes/messageRoutes.js";
+import safetyRoutes from "./routes/safetyRoutes.js";
 import { setupChatSocket } from "./sockets/chatSocket.js";
 
 // Database
@@ -143,6 +144,7 @@ app.use("/api/discover", discoverRoutes);
 
 
 app.use("/api/messages", messageRoutes);
+app.use("/api/safety", safetyRoutes);
 
 
 app.use("/api/admin", adminRoutes);
