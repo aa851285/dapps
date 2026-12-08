@@ -14,6 +14,7 @@ const links = [
   ["/premium","Membership",FaCrown],
   ["/billing","Billing",FaCreditCard],
   ["/verify","Verification",FaShieldAlt],
+  ["/safety","Safety & privacy",FaShieldAlt],
 ];
 
 function Navigation({items=links, onSelect, mobile=false}) {
