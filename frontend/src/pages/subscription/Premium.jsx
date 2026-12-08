@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -66,7 +66,7 @@ function formatFeature(value, key) {
       : `${value} / month`;
   }
 
-  return value.toString();
+  return value == null ? false : String(value);
 }
 
 function countdown(seconds) {
@@ -98,20 +98,24 @@ export default function Premium() {
 
   const [billing, setBilling] = useState(null);
   const [redirecting, setRedirecting] = useState(false);
+  const [config, setConfig] = useState(null);
+  const expiredTrial = useRef(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
-      const [plansResponse, membershipResponse, billingResponse] =
+      const [plansResponse, membershipResponse, billingResponse, configResponse] =
         await Promise.all([
           subscriptionAPI.getPlans(),
           subscriptionAPI.getMe(),
           billingAPI.getMe(),
+          billingAPI.getConfig(),
         ]);
 
       setBilling(billingResponse.data);
+      setConfig(configResponse.data);
 
       setPlans(plansResponse.data.plans || []);
       setMembership(membershipResponse.data.membership);
@@ -147,13 +151,16 @@ export default function Premium() {
   }, [membership?.isTrial]);
 
   useEffect(() => {
-    if (
-      membership?.isTrial &&
-      remaining === 0
-    ) {
+    if (!membership?.isTrial) {
+      expiredTrial.current = null;
+      return;
+    }
+    const key = membership.trialEndsAt || "trial";
+    if (remaining === 0 && expiredTrial.current !== key) {
+      expiredTrial.current = key;
       loadData();
     }
-  }, [membership?.isTrial, remaining, loadData]);
+  }, [membership?.isTrial, membership?.trialEndsAt, remaining, loadData]);
 
   // Send the member to Stripe's hosted checkout or billing portal.
   const goToStripe = async (request) => {
@@ -270,6 +277,7 @@ export default function Premium() {
             className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300"
           >
             {error}
+            <button type="button" onClick={loadData} disabled={loading || redirecting || starting} className="ml-4 underline font-semibold"><FaSyncAlt className="inline mr-1" /> Retry</button>
           </div>
         )}
 
@@ -288,7 +296,7 @@ export default function Premium() {
             <FaSpinner className="animate-spin text-brand" />
             Loading your membership...
           </div>
-        ) : (
+        ) : membership && plans.length > 0 && config ? (
           <>
             {/* CURRENT MEMBERSHIP */}
             <section className="flex flex-col gap-5 rounded-2xl border border-white/10 bg-dark-card p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
@@ -372,7 +380,7 @@ export default function Premium() {
                 <button
                   type="button"
                   onClick={activateTrial}
-                  disabled={starting}
+                  disabled={starting || redirecting}
                   className="flex shrink-0 items-center justify-center gap-3 rounded-xl bg-brand px-7 py-4 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-50"
                 >
                   {starting ? (
@@ -403,6 +411,8 @@ export default function Premium() {
 
               <div className="grid gap-6 lg:grid-cols-3">
                 {plans.map((plan) => {
+                  const option = config?.plans?.find((item) => item.code === `${plan.id}_monthly`);
+                  const price = typeof option?.priceCents === "number" ? new Intl.NumberFormat(undefined, { style: "currency", currency: option.currency || "USD" }).format(option.priceCents / 100) : "Not configured";
                   const featured = plan.id === "plus";
                   const current =
                     membership?.plan === plan.id;
@@ -417,7 +427,7 @@ export default function Premium() {
                     >
                       {featured && (
                         <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-4 py-1.5 text-[11px] font-bold text-white">
-                          MOST POPULAR
+                          RECOMMENDED
                         </span>
                       )}
 
@@ -451,9 +461,7 @@ export default function Premium() {
                         ) : (
                           <>
                             <p className="font-heading text-4xl font-bold text-white">
-                              {plan.id === "plus"
-                                ? "$19.96"
-                                : "$49.99"}
+                              {price}
 
                               <span className="ml-2 text-sm font-normal text-gray-400">
                                 /month
@@ -473,7 +481,7 @@ export default function Premium() {
                       <div className="flex-1 space-y-4">
                         {FEATURE_ORDER.map((key) => {
                           const value = formatFeature(
-                            plan[key],
+                            key === "messaging" ? (plan.messaging ? plan.maxMessagingContacts === null ? "Unlimited contacts" : `${plan.maxMessagingContacts} contacts / month` : false) : plan[key],
                             key
                           );
 
@@ -505,11 +513,11 @@ export default function Premium() {
                       </div>
 
                       <div className="mt-8">
-                        {plan.id !== "free" && billing?.checkoutAvailable ? (
+                        {plan.id !== "free" && (billing?.hasSubscription ? billing?.cancellationAvailable : option?.checkoutAvailable && typeof option?.priceCents === "number") ? (
                           <>
                             <button
                               type="button"
-                              disabled={redirecting}
+                              disabled={redirecting || starting}
                               onClick={() =>
                                 goToStripe(
                                   billing.hasSubscription
@@ -520,13 +528,13 @@ export default function Premium() {
                               className="w-full rounded-xl bg-brand px-5 py-3.5 text-sm font-semibold text-white disabled:opacity-50"
                             >
                               {billing.hasSubscription
-                                ? "Manage billing"
+                                ? current ? "Manage current plan" : "Change plan in billing"
                                 : `Subscribe to ${plan.id === "vip" ? "VIP" : "Plus"}`}
                             </button>
 
                             {!billing.hasSubscription && (
                               <p className="mt-3 text-center text-xs leading-5 text-gray-400">
-                                {plan.id === "vip" ? "$49.99" : "$19.96"} per month,
+                                {price} per month,
                                 charged today and renewed automatically until you
                                 cancel. Cancel anytime from Billing.{" "}
                                 <Link to="/legal/terms" className="underline">Terms</Link>
@@ -550,7 +558,7 @@ export default function Premium() {
                             ) : (
                               <>
                                 <FaLock />
-                                Paid Checkout Coming Soon
+                                Checkout unavailable
                               </>
                             )}
                           </div>
@@ -582,6 +590,8 @@ export default function Premium() {
               </div>
             </section>
           </>
+        ) : (
+          <p className="rounded-2xl border border-white/10 p-6 text-gray-300">Membership details are unavailable. Please retry before subscribing.</p>
         )}
 
         <footer className="border-t border-white/10 pt-7 text-center text-xs text-gray-500">
