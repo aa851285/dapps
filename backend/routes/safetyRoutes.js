@@ -6,6 +6,7 @@ import {requirePhotoOrigin} from "../middleware/photoOrigin.js";
 import MemberBlock from "../models/MemberBlock.js";
 import User from "../models/User.js";
 import MemberReport from "../models/MemberReport.js";
+import Match from "../models/Match.js";
 const router=express.Router();
 router.use(protect);
 const limiter=rateLimit({windowMs:60000,limit:20,standardHeaders:"draft-8",legacyHeaders:false});
@@ -44,5 +45,16 @@ router.post("/reports/:userId",requirePhotoOrigin,limiter,async(req,res)=>{
 router.get("/reports",async(req,res)=>{
  try{const rows=await MemberReport.find({reporter:req.user._id}).sort({createdAt:-1}).limit(100).select("reason status createdAt reviewedAt").lean();return res.json({success:true,reports:rows});}
  catch{return res.status(500).json({success:false,message:"Unable to load reports."});}
+});
+router.patch("/matches/:matchId/unmatch",requirePhotoOrigin,limiter,async(req,res)=>{
+ try{
+  if(!valid(req.params.matchId))return res.status(400).json({success:false,message:"Invalid match."});
+  const match=await Match.findOneAndUpdate({_id:req.params.matchId,members:req.user._id,status:"active"},{$set:{status:"unmatched"}},{new:true,runValidators:true});
+  if(!match){
+   if(await Match.exists({_id:req.params.matchId,members:req.user._id,status:"unmatched"}))return res.json({success:true,message:"Match already closed."});
+   return res.status(404).json({success:false,message:"Match unavailable."});
+  }
+  return res.json({success:true,message:"Match closed."});
+ }catch{return res.status(500).json({success:false,message:"Unable to unmatch."});}
 });
 export default router;
