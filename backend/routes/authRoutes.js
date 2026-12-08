@@ -13,6 +13,8 @@ import { protect } from "../middleware/authMiddleware.js";
 
 import { requirePhotoOrigin } from "../middleware/photoOrigin.js";
 
+import {forgotPassword,resetPassword} from "../controllers/passwordController.js";
+
 const router = express.Router();
 
 const authLimiter = rateLimit({
@@ -25,6 +27,10 @@ const authLimiter = rateLimit({
     message: "Too many attempts. Please try again later.",
   },
 });
+
+const recoveryLimiter=rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:"draft-8",legacyHeaders:false,message:{success:false,message:"Too many recovery attempts. Try again later."}});
+router.post("/forgot-password",requirePhotoOrigin,recoveryLimiter,forgotPassword);
+router.post("/reset-password",requirePhotoOrigin,recoveryLimiter,resetPassword);
 
 router.post("/register", requirePhotoOrigin, authLimiter, register);
 router.post("/login", requirePhotoOrigin, authLimiter, login);
