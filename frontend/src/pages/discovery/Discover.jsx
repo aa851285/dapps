@@ -34,6 +34,7 @@ const goalLabels = {
 
 export default function Discover() {
   const [members, setMembers] = useState([]);
+  const [view,setView]=useState("focus");
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState(null);
   const [error, setError] = useState("");
@@ -109,6 +110,7 @@ export default function Discover() {
         }));
       }
     } catch (err) {
+      setMembers([]);
       console.error("Discover API error:", {
         status: err.response?.status,
         response: err.response?.data,
@@ -249,7 +251,8 @@ const handleAction = async (member, action) => {
       );
     }
 
-    throw err;
+    if(action==="like") throw err;
+    return false;
   } finally {
     setActingId(null);
   }
@@ -450,10 +453,11 @@ const handleAction = async (member, action) => {
         )}
 
 
+        {!loading && !error && members.length>0 && <div className="mb-5 flex items-center justify-between gap-3"><span className="text-sm text-gray-400">{view==="focus"?"One connection at a time":"Browse your suggestions"}</span><div role="group" aria-label="Discovery view" className="flex gap-1 rounded-xl border border-white/10 p-1">{[["focus","Focus"],["grid","Grid"]].map(([value,label])=><button key={value} type="button" disabled={Boolean(actingId)} aria-pressed={view===value} onClick={()=>setView(value)} className={view===value?"ll-primary rounded-lg px-3 py-2 text-xs":"rounded-lg px-3 py-2 text-xs text-gray-300"}>{label}</button>)}</div></div>}
         {/* MEMBER CARDS */}
-        {!loading && (
-          <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
-            {members.map(member => (
+        {!loading && !error && (
+          <div className={view==="focus"?"mx-auto grid max-w-lg gap-5":"grid gap-5 md:grid-cols-2 2xl:grid-cols-3"}>
+            {(view==="focus"?members.slice(0,1):members).map(member => (
               <article
                 key={member.userId}
                 className="ll-surface ll-lift group overflow-hidden rounded-3xl transition duration-300 hover:-translate-y-1 hover:border-brand/30 hover:shadow-2xl hover:shadow-brand/5"
