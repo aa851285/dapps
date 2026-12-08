@@ -20,7 +20,7 @@ const links = [
 
 function Navigation({items=links, onSelect, mobile=false, unreadTotal=0}) {
   return items.map(([to,label,Icon]) => <NavLink key={to} to={to} onClick={onSelect} aria-label={label+(to==="/messages"&&unreadTotal>0?", "+unreadTotal+" unread messages":"")}
-    className={({isActive}) => (mobile ? "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] " : "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ") + (isActive ? "(mobile?"ll-mobile-active":"ll-nav-active")+" bg-brand/15 text-brand-light"" : "text-gray-300 hover:bg-white/5 hover:text-white")}>
+    className={({isActive}) => (mobile ? "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] " : "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ") + (isActive ? (mobile?"ll-mobile-active":"ll-nav-active")+" bg-brand/15 text-brand-light" : "text-gray-300 hover:bg-white/5 hover:text-white")}>
     <span className="relative shrink-0"><Icon aria-hidden="true" className={mobile?"text-xl":"text-lg"}/>{to==="/messages"&&unreadTotal>0&&<span aria-hidden="true" className="absolute -right-3 -top-2 rounded-full bg-brand-dark px-1 text-[9px] font-bold text-white">{unreadTotal>99?"99+":unreadTotal}</span>}</span><span className="truncate">{label}</span>
   </NavLink>);
 }
