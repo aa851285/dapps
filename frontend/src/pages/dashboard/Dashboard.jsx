@@ -128,7 +128,7 @@ export default function Dashboard() {
         <div className="min-h-screen bg-dark text-white">
 
             <div>
-                <main className="mx-auto max-w-[1400px] space-y-8 px-5 py-8 sm:px-8 xl:px-12">
+                <main className="mx-auto max-w-[1400px] space-y-7 px-4 py-6 sm:px-7 xl:px-10">
 
 
                     {profileError && (
@@ -146,7 +146,7 @@ export default function Dashboard() {
                     )}
 
                     {/* HERO */}
-                    <section className="relative overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-br from-[#512037] via-[#2a1b35] to-[#17152a] p-7 sm:p-10">
+                    <section className="ll-hero relative overflow-hidden rounded-3xl p-7 sm:p-10">
                         <div className="pointer-events-none absolute -right-12 -top-20 h-80 w-80 rounded-full bg-brand/20 blur-[90px]" />
 
                         <div className="relative z-10 max-w-2xl">
@@ -170,7 +170,7 @@ export default function Dashboard() {
 
                             <Link
                                 to="/discover"
-                                className="mt-7 inline-flex items-center gap-3 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
+                                className="mt-7 inline-flex items-center gap-3 ll-primary rounded-xl px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
                             >
                                 <FaCompass />
                                 Start discovering
@@ -182,7 +182,7 @@ export default function Dashboard() {
 
                     {/* OVERVIEW CARDS */}
                     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        <div className="rounded-2xl border border-dark-border bg-dark-card p-6">
+                        <div className="ll-surface rounded-2xl p-6">
                             <FaUserCircle className="mb-5 text-2xl text-brand" />
                             <p className="text-sm text-gray-400">Your Profile</p>
                             <h3 className="mt-2 font-heading text-2xl font-bold">
@@ -193,7 +193,7 @@ export default function Dashboard() {
                             </p>
                         </div>
 
-                        <div className="rounded-2xl border border-dark-border bg-dark-card p-6">
+                        <div className="ll-surface rounded-2xl p-6">
                             <FaCamera className="mb-5 text-2xl text-brand" />
                             <p className="text-sm text-gray-400">Photos</p>
                             <h3 className="mt-2 font-heading text-2xl font-bold">
@@ -205,7 +205,7 @@ export default function Dashboard() {
                             </p>
                         </div>
 
-                        <div className="rounded-2xl border border-dark-border bg-dark-card p-6">
+                        <div className="ll-surface rounded-2xl p-6">
                             <FaCrown className="mb-5 text-2xl text-yellow-400" />
                             <p className="text-sm text-gray-400">Membership</p>
                             <h3 className="mt-2 font-heading text-2xl font-bold capitalize">
@@ -216,7 +216,7 @@ export default function Dashboard() {
                             </p>
                         </div>
 
-                        <div className="rounded-2xl border border-dark-border bg-dark-card p-6">
+                        <div className="ll-surface rounded-2xl p-6">
                             <FaShieldAlt className="mb-5 text-2xl text-emerald-400" />
                             <p className="text-sm text-gray-400">Profile Review</p>
                             <h3 className="mt-2 font-heading text-lg font-bold capitalize">
@@ -232,7 +232,7 @@ export default function Dashboard() {
 
                     {/* PROFILE AND COMPLETION */}
                     <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-                        <div className="rounded-2xl border border-dark-border bg-dark-card p-6 sm:p-8">
+                        <div className="ll-surface rounded-2xl p-6 sm:p-8">
                             <div className="mb-7 flex items-center justify-between">
                                 <h2 className="font-heading text-xl font-bold">
                                     Your Profile
@@ -293,7 +293,7 @@ export default function Dashboard() {
                             )}
                         </div>
 
-                        <div className="rounded-2xl border border-dark-border bg-dark-card p-6 sm:p-8">
+                        <div className="ll-surface rounded-2xl p-6 sm:p-8">
                             <div className="mb-6 flex items-center gap-3">
                                 <FaStar className="text-brand" />
                                 <h2 className="font-heading text-xl font-bold">
@@ -351,7 +351,7 @@ export default function Dashboard() {
                                 return (
                                     <div
                                         key={feature.title}
-                                        className="rounded-2xl border border-dark-border bg-dark-card p-6"
+                                        className="ll-surface ll-lift rounded-2xl p-6"
                                     >
                                         <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand">
                                             <Icon size={23} />
@@ -392,7 +392,7 @@ export default function Dashboard() {
                                 </p>
                             </div>
 
-                            <Link to="/premium" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white"><FaCrown/> View memberships</Link>
+                            <Link to="/premium" className="inline-flex shrink-0 items-center justify-center gap-2 ll-primary rounded-xl px-6 py-3.5 text-sm font-semibold text-white"><FaCrown/> View memberships</Link>
                         </div>
                     </section>
 
