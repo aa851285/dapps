@@ -9,6 +9,8 @@ import {
 
 import { protect } from "../middleware/authMiddleware.js";
 
+import { requirePhotoOrigin } from "../middleware/photoOrigin.js";
+
 const router = express.Router();
 
 // All profile routes require authentication.
@@ -18,9 +20,9 @@ router.use(protect);
 router.get("/me", getMyProfile);
 
 // Save or update current member profile.
-router.patch("/me", updateMyProfile);
+router.patch("/me", requirePhotoOrigin, updateMyProfile);
 
 // Finish profile onboarding.
-router.post("/complete", completeOnboarding);
+router.post("/complete", requirePhotoOrigin, completeOnboarding);
 
 export default router;
