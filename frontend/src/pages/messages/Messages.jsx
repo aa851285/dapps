@@ -164,6 +164,10 @@ export default function Messages() {
 
   const socketRef = useRef(null);
   const activeMatchRef = useRef(null);
+  const sendLock=useRef(false);
+  const [emojiOpen,setEmojiOpen]=useState(false);
+  const [atBottom,setAtBottom]=useState(true);
+  const [accessError,setAccessError]=useState("");
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const typingTimerRef = useRef(null);
@@ -200,6 +204,7 @@ export default function Messages() {
 
 
   const loadMessagingAccess = async () => {
+    setAccessError("");
     try {
       const { data } = await api.get(
         "/messages/allowance"
@@ -207,6 +212,8 @@ export default function Messages() {
 
       setMessagingAccess(data.messaging);
     } catch (error) {
+      setMessagingAccess(null);
+      setAccessError("Unable to check messaging access.");
       console.error(
         "Messaging access error:",
         error.response?.data?.message || error.message
@@ -368,6 +375,7 @@ export default function Messages() {
       current?.matchId ||
       conversations[0].matchId;
 
+    if (requested && requested.matchId !== activeMatchRef.current) setShowConversationList(false);
     if (selected !== activeMatchId) {
       setActiveMatchId(selected);
     }
@@ -540,7 +548,7 @@ export default function Messages() {
       messages.length > 0
     ) {
       messagesEndRef.current?.scrollIntoView({
-        behavior: "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
         block: "end",
       });
     }
@@ -558,11 +566,13 @@ export default function Messages() {
     }
 
     setDraft("");
+    setEmojiOpen(false);
     setTypingMember(false);
     setMessageError("");
     setShowConversationList(false);
 
     setSearchParams({ match: matchId });
+    activeMatchRef.current=matchId;
     setActiveMatchId(matchId);
   };
 
@@ -676,7 +686,9 @@ export default function Messages() {
     const body = draft.trim();
     const matchId = activeMatchId;
 
-    if (!body || !matchId || sending || !messagingAccess?.allowed) return;
+    if (!body || !matchId || sendLock.current || !messagingAccess?.allowed) return;
+    sendLock.current=true;
+    setEmojiOpen(false);
 
     setSending(true);
     setMessageError("");
@@ -720,6 +732,7 @@ export default function Messages() {
       await loadMessagingAccess();
 
     } catch (err) {
+      if(activeMatchRef.current!==matchId)return;
       const code = err.response?.data?.code;
 
       // Free member trying to send a message
@@ -753,13 +766,14 @@ export default function Messages() {
       console.error("Send message error:", err);
 
     } finally {
+      sendLock.current=false;
       setSending(false);
     }
   };
 
 
   return (
-    <div className="min-h-screen bg-[#100d18] text-white">
+    <div className="ll-chat-page text-white">
       <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 pt-4 text-xs sm:px-6">
         <span role="status" className={connected ? "text-emerald-300" : "text-yellow-300"}><FaWifi className="mr-2 inline"/>{connected ? "Connected" : "Reconnecting · messages can use the API"}</span>
         <Link to="/matches" className="font-semibold text-brand-light">My matches</Link>
@@ -767,11 +781,11 @@ export default function Messages() {
 
       {/* MESSAGING LAYOUT */}
       <main className="mx-auto max-w-[1600px] p-3 sm:p-6">
-        <div className="flex h-[calc(100dvh-170px)] min-h-[460px] ll-surface overflow-hidden rounded-2xl shadow-2xl lg:h-[calc(100dvh-150px)]">
+        <div className="ll-chat-shell flex ll-surface overflow-hidden rounded-3xl shadow-2xl">
 
           {/* CONVERSATION SIDEBAR */}
           <aside
-            className={`w-full shrink-0 flex-col border-r border-white/10 bg-[#1b1524] xl:w-[300px] 2xl:w-[360px] ${showConversationList
+            className={`ll-chat-sidebar w-full shrink-0 flex-col border-r border-white/10 xl:w-[310px] 2xl:w-[360px] ${showConversationList
               ? "flex"
               : "hidden xl:flex"
               }`}
@@ -831,7 +845,7 @@ export default function Messages() {
             )}
 
             {/* CONVERSATION LIST */}
-            <div className="flex-1 overflow-y-auto">
+            <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
               {loadingConversations && (
                 <div className="flex items-center justify-center gap-3 p-10 text-sm text-gray-400">
                   <FaSpinner className="animate-spin text-brand" />
@@ -885,8 +899,8 @@ export default function Messages() {
                         )
                       }
                       aria-current={active ? "true" : undefined}
-                      className={`flex w-full items-center gap-3 border-b border-white/[0.055] px-5 py-5 text-left transition ${active
-                        ? "border-l-[3px] border-l-brand bg-brand/10"
+                      className={`ll-conversation-row mb-1 flex w-full items-center gap-3 rounded-2xl px-3 py-4 text-left transition ${active
+                        ? "ll-conversation-active"
                         : "hover:bg-white/[0.045]"
                         }`}
                     >
@@ -932,7 +946,7 @@ export default function Messages() {
               )}
             </div>
 
-            <div className="border-t border-white/10 p-5">
+            <div className="hidden shrink-0 border-t border-white/10 p-4 xl:block">
               <div className="flex items-start gap-3 rounded-xl bg-brand/[0.055] p-4">
                 <FaLock className="mt-1 shrink-0 text-brand-light" />
                 <p className="text-[11px] leading-6 text-gray-400">
@@ -945,7 +959,7 @@ export default function Messages() {
 
           {/* CHAT AREA */}
           <section
-            className={`min-w-0 flex-1 flex-col bg-[#15101d] ${showConversationList
+            className={`ll-chat-main min-h-0 min-w-0 flex-1 flex-col ${showConversationList
               ? "hidden xl:flex"
               : "flex"
               }`}
@@ -975,7 +989,7 @@ export default function Messages() {
             ) : (
               <>
                 {/* ACTIVE CHAT HEADER */}
-                <div className="flex h-[84px] shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-[#1c1525] px-4 sm:px-6">
+                <div className="ll-chat-header flex h-[72px] shrink-0 items-center justify-between gap-3 border-b border-white/10 px-3 sm:px-6">
                   <div className="flex min-w-0 items-center gap-3">
                     <button
                       type="button"
@@ -1035,7 +1049,8 @@ export default function Messages() {
                 {/* CHAT MESSAGES */}
                 <div
                   ref={messagesContainerRef}
-                  className="flex-1 space-y-5 overflow-y-auto px-4 py-6 sm:px-8"
+                  onScroll={e=>{const el=e.currentTarget;const near=el.scrollHeight-el.scrollTop-el.clientHeight<100;shouldAutoScrollRef.current=near;setAtBottom(near);}}
+                  className="chat-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-5 sm:px-8"
                 >
                   {hasMore && (
                     <div className="text-center">
@@ -1076,6 +1091,7 @@ export default function Messages() {
                           {" "}liked each other.
                           Start your first conversation.
                         </p>
+                        {messagingAccess?.allowed&&<div className="mt-5 flex flex-wrap justify-center gap-2">{["Hey! How is your day going?","What do you enjoy doing on weekends?","Nice to meet you!"].map(prompt=><button key={prompt} type="button" onClick={()=>handleDraftChange(prompt)} className="rounded-full border border-brand/25 bg-brand/10 px-3 py-2 text-xs text-brand-light">{prompt}</button>)}</div>}
                       </div>
                     )}
 
@@ -1114,9 +1130,9 @@ export default function Messages() {
                                 } flex flex-col`}
                             >
                               <div
-                                className={`rounded-2xl px-4 py-3.5 text-sm leading-7 whitespace-pre-wrap wrap-break-word ${mine
-                                  ? "rounded-br-sm bg-brand text-white"
-                                  : "rounded-bl-sm border border-white/10 bg-[#2a2135] text-gray-100"
+                                className={`ll-message-bubble rounded-2xl px-4 py-3 text-sm leading-6 whitespace-pre-wrap wrap-break-word ${mine
+                                  ? "ll-message-mine rounded-br-sm text-white"
+                                  : "ll-message-theirs rounded-bl-sm text-gray-100"
                                   }`}
                               >
                                 {message.body}
@@ -1168,6 +1184,7 @@ export default function Messages() {
                   <div ref={messagesEndRef} />
                 </div>
 
+                {!atBottom&&messages.length>0&&<button type="button" onClick={()=>{shouldAutoScrollRef.current=true;setAtBottom(true);messagesEndRef.current?.scrollIntoView({block:"end"});}} className="mx-auto my-1 rounded-full border border-brand/30 bg-dark-card px-4 py-2 text-xs text-brand-light">Jump to latest message ↓</button>}
                 {/* MESSAGE ERROR */}
                 {messageError && (
                   <div
@@ -1182,7 +1199,7 @@ export default function Messages() {
 
 
                 {!canSeeReadReceipts && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-brand/[0.045] px-5 py-3">
+                  <div className="hidden items-center justify-between gap-3 border-t border-white/10 bg-brand/[0.045] px-5 py-2 sm:flex">
                     <div className="flex items-center gap-3">
                       <FaLock className="text-brand-light" />
 
@@ -1210,7 +1227,7 @@ export default function Messages() {
 
 
                 {messagingAccess && (
-                  <div className="border-t border-white/10 px-5 py-4">
+                  <div className="shrink-0 border-t border-white/10 px-3 py-2 sm:px-5">
                     {!messagingAccess.allowed ? (
                       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand/[0.07] p-5">
                         <div className="flex items-center gap-3">
@@ -1253,12 +1270,15 @@ export default function Messages() {
 
 
                 {/* COMPOSER */}
-                <div className="shrink-0 border-t border-white/10 bg-[#1c1525] px-4 py-4 sm:px-6">
+                <div className="ll-chat-header relative shrink-0 border-t border-white/10 px-3 py-3 sm:px-6">
+                  {accessError&&<div role="alert" className="mb-2 text-xs text-red-300">{accessError} <button type="button" onClick={loadMessagingAccess} className="underline">Retry</button></div>}
+                  {emojiOpen&&<div className="mb-2 flex flex-wrap gap-2 rounded-xl border border-white/10 bg-dark-card p-3" aria-label="Choose emoji">{["😊","❤️","👋","😂","😍","✨","🙌","😉","🌹","👍","☕","🎉"].map(emoji=><button type="button" key={emoji} onClick={()=>{handleDraftChange(draft+emoji);setEmojiOpen(false);}} className="rounded-lg p-2 text-xl hover:bg-white/10">{emoji}</button>)}</div>}
                   <form
                     onSubmit={sendMessage}
                     className="flex items-end gap-3"
                   >
-                    <div className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#110d18] transition focus-within:border-brand">
+                    <button type="button" aria-label="Choose emoji" aria-expanded={emojiOpen} disabled={!messagingAccess?.allowed||sending} onClick={()=>setEmojiOpen(v=>!v)} className="mb-1 rounded-full border border-white/10 p-3 text-brand-light disabled:opacity-40"><FaRegSmile/></button>
+                     <div className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#110d18] transition focus-within:border-brand">
                       <textarea
                         value={draft}
 
@@ -1278,11 +1298,11 @@ export default function Messages() {
                             sendMessage(event);
                           }
                         }}
-                        rows={2}
+                        rows={1}
                         maxLength={2000}
                         placeholder="Write a message..."
                         aria-label="Message text"
-                        className="max-h-36 min-h-13 w-full resize-none bg-transparent px-4 py-3.5 text-sm leading-6 text-white outline-none placeholder:text-gray-500"
+                        className="max-h-36 min-h-12 w-full resize-none bg-transparent px-4 py-3.5 text-sm leading-6 text-white outline-none placeholder:text-gray-500"
                       />
                     </div>
 
@@ -1302,7 +1322,7 @@ export default function Messages() {
 
                   <div className="mt-3 flex items-center justify-between gap-3 text-[10px] text-gray-500">
                     <span>
-                      Enter to send · Shift + Enter for new line
+                      <span className="hidden sm:inline">Enter to send · Shift + Enter for new line</span><span className="sm:hidden">Private conversation</span>
                     </span>
 
                     <span className="shrink-0">
