@@ -5,6 +5,7 @@ import User from "../models/User.js";
 import Profile from "../models/Profile.js";
 import Match from "../models/Match.js";
 import AuditLog from "../models/AuditLog.js";
+import Subscription from "../models/Subscription.js";
 
 const validId = (id) => mongoose.isValidObjectId(id);
 
@@ -34,6 +35,7 @@ const serializeMember = (user, profile) => {
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt,
     membership: user.membership,
+    verificationStatus: user.identityVerification?.status || "none",
     profile: profile
       ? {
           id: profile._id.toString(),
@@ -168,6 +170,7 @@ export const getMembers = async (req, res) => {
       filter.isActive = status === "active";
     }
 
+    if (["free","plus","vip"].includes(req.query.plan)) filter["membership.plan"] = req.query.plan;
     if (search) {
       const escaped = search.replace(
         /[.*+?^${}()|[\]\\]/g,
@@ -184,7 +187,7 @@ export const getMembers = async (req, res) => {
       User.find(filter)
         .select(
           "name email role isActive emailVerified " +
-          "membership createdAt lastLoginAt"
+          "membership createdAt lastLoginAt identityVerification.status"
         )
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
@@ -238,7 +241,7 @@ export const getPendingProfiles = async (req, res) => {
         path: "user",
         select:
           "name email role isActive emailVerified " +
-          "membership createdAt lastLoginAt",
+          "membership createdAt lastLoginAt identityVerification.status",
       });
 
     const members = profiles
@@ -466,4 +469,25 @@ export const updateMemberStatus = async (req, res) => {
   } catch (error) {
     return sendServerError(res, error);
   }
+};
+
+ 
+// Admin-only operational snapshots; never expose Stripe customer identifiers.
+export const getAdminOperations = async (req,res) => {
+  try {
+    const now = new Date();
+    const [subscriptions, audit, verification] = await Promise.all([
+      Subscription.aggregate([
+        {$match:{provider:"stripe",providerVerifiedAt:{$type:"date"}}},
+        {$group:{_id:{status:"$status",tier:"$tier"},count:{$sum:1}}}
+      ]),
+      AuditLog.find().sort({createdAt:-1}).limit(30).populate("admin","name").populate("targetUser","name").lean(),
+      User.aggregate([{$match:{role:"user"}},{$group:{_id:{$ifNull:["$identityVerification.status","none"]},count:{$sum:1}}}])
+    ]);
+    const current = await Subscription.aggregate([
+      {$match:{provider:"stripe",providerVerifiedAt:{$type:"date"},status:"active",currentPeriodEnd:{$gt:now},currentPeriodStart:{$lte:now}}},
+      {$group:{_id:{currency:"$currency",interval:"$interval"},amountCents:{$sum:"$amountCents"},count:{$sum:1}}}
+    ]);
+    return res.json({success:true,subscriptions:subscriptions.map(x=>({...x._id,count:x.count})),recurring:current.map(x=>({...x._id,amountCents:x.amountCents,count:x.count})),verification:verification.map(x=>({status:x._id,count:x.count})),audit:audit.map(x=>({id:String(x._id),admin:x.admin?.name||"Former administrator",member:x.targetUser?.name||"Former member",action:x.action,reason:x.reason,createdAt:x.createdAt}))});
+  } catch(error){return sendServerError(res,error);}
 };
