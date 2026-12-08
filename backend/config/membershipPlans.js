@@ -15,6 +15,7 @@ export const MEMBERSHIP_PLANS = {
     canMatch: true,
 
     dailyLikes: 10,
+    dailySuperLikes: 0,
     messaging: false,
     maxMessagingContacts: 0,
 
@@ -40,6 +41,7 @@ export const MEMBERSHIP_PLANS = {
     canMatch: true,
 
     dailyLikes: null,
+    dailySuperLikes: 3,
     messaging: true,
     maxMessagingContacts: 5,
 
@@ -67,6 +69,7 @@ export const MEMBERSHIP_PLANS = {
     canMatch: true,
 
     dailyLikes: null,
+    dailySuperLikes: 10,
     messaging: true,
     maxMessagingContacts: null,
 
