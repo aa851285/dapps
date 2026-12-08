@@ -25,6 +25,7 @@ import {
   FaExclamationTriangle,
   FaCreditCard,
   FaClipboardList,
+  FaChartLine,
 } from "react-icons/fa";
 
 import api from "../../api/axios";
@@ -36,6 +37,7 @@ const navigation = [
   { id: "members", title: "Members", icon: FaUsers },
   { id: "operations", title: "Subscriptions & identity", icon: FaCreditCard },
   { id: "audit", title: "Audit activity", icon: FaClipboardList },
+  { id: "analytics", title: "Growth analytics", icon: FaChartLine },
 ];
 
 const cardStyle =
@@ -92,6 +94,23 @@ export default function AdminDashboard() {
   const [opsError,setOpsError]=useState("");
   const [memberPlan,setMemberPlan]=useState("all");
   const [memberTotal,setMemberTotal]=useState(0);
+  const [identity,setIdentity]=useState("all");
+  const [memberSort,setMemberSort]=useState("newest");
+  const [analyticsDays,setAnalyticsDays]=useState(30);
+  const [analytics,setAnalytics]=useState(null);
+  const [analyticsLoading,setAnalyticsLoading]=useState(false);
+  const [analyticsError,setAnalyticsError]=useState("");
+  const [detailMember,setDetailMember]=useState(null);
+  const [statusTarget,setStatusTarget]=useState(null);
+  const [statusReason,setStatusReason]=useState("");
+  const [auditFilter,setAuditFilter]=useState("all");
+  const loadAnalytics=useCallback(async()=>{
+    setAnalyticsLoading(true);setAnalyticsError("");
+    try{const {data}=await api.get("/admin/analytics",{params:{days:analyticsDays}});setAnalytics(data);}
+    catch(err){setAnalyticsError(err.response?.data?.message||"Unable to load analytics.");}
+    finally{setAnalyticsLoading(false);}
+  },[analyticsDays]);
+  useEffect(()=>{if(activeTab==="analytics")loadAnalytics();},[activeTab,loadAnalytics]);
   const loadOperations=useCallback(async()=>{
     setOpsLoading(true);setOpsError("");
     try{const {data}=await api.get("/admin/operations");setOperations(data);}
@@ -148,6 +167,8 @@ export default function AdminDashboard() {
           search: debouncedSearch,
           status: memberStatus,
           plan: memberPlan,
+          identity,
+          sort: memberSort,
         },
       });
 
@@ -162,7 +183,7 @@ export default function AdminDashboard() {
     } finally {
       setMembersLoading(false);
     }
-  }, [memberPage, debouncedSearch, memberStatus, memberPlan]);
+  }, [memberPage, debouncedSearch, memberStatus, memberPlan, identity, memberSort]);
 
   useEffect(() => {
     loadOverview();
@@ -189,6 +210,7 @@ export default function AdminDashboard() {
     await loadOverview();
     if (activeTab === "members") await loadMembers();
     if (["operations","audit"].includes(activeTab)) await loadOperations();
+    if(activeTab==="analytics")await loadAnalytics();
   };
 
   const review = async (member, decision) => {
@@ -241,31 +263,8 @@ export default function AdminDashboard() {
 
     const nextStatus = !member.isActive;
 
-    let reason = "";
-
-    if (!nextStatus) {
-      const entered = window.prompt(
-        `Reason for suspending ${member.name}:`
-      );
-
-      if (entered === null) return;
-      reason = entered.trim();
-
-      if (!reason) {
-        setError("Suspension reason is required.");
-        return;
-      }
-    }
-
-    if (
-      !window.confirm(
-        `${nextStatus ? "Activate" : "Suspend"} ${
-          member.name
-        }?`
-      )
-    ) {
-      return;
-    }
+    const reason = statusReason.trim();
+    if (!nextStatus && !reason) {setError("Suspension reason is required.");return;}
 
     setBusyId(member.id);
     setError("");
@@ -281,6 +280,7 @@ export default function AdminDashboard() {
       );
 
       setNotice(data.message);
+      setStatusTarget(null);setStatusReason("");
       await Promise.all([loadMembers(), loadOverview()]);
     } catch (err) {
       setError(
@@ -450,7 +450,7 @@ export default function AdminDashboard() {
 
             <button
               type="button"
-              disabled={loading || membersLoading || opsLoading}
+              disabled={loading || membersLoading || opsLoading || analyticsLoading}
               onClick={refreshAll}
               className="flex items-center gap-2 rounded-xl border border-white/10 px-5 py-3 text-sm text-gray-300 hover:border-brand/40 disabled:opacity-50"
             >
@@ -719,6 +719,7 @@ export default function AdminDashboard() {
                 <select aria-label="Stored membership plan" value={memberPlan} onChange={e=>{setMemberPlan(e.target.value);setMemberPage(1);}} className="rounded-xl border border-white/10 bg-dark px-4 py-3 text-sm"><option value="all">All plans</option><option value="free">Free</option><option value="plus">Plus</option><option value="vip">VIP</option></select>
               </div>
 
+              <div className="mb-4 flex flex-wrap gap-3"><select aria-label="Identity verification" value={identity} onChange={e=>{setIdentity(e.target.value);setMemberPage(1);}} className="rounded-xl border border-white/10 bg-dark p-3 text-sm"><option value="all">All identity statuses</option>{["none","pending","in_review","verified","declined"].map(value=><option key={value} value={value}>{value.replaceAll("_"," ")}</option>)}</select><select aria-label="Sort members" value={memberSort} onChange={e=>{setMemberSort(e.target.value);setMemberPage(1);}} className="rounded-xl border border-white/10 bg-dark p-3 text-sm"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option><option value="last_login">Recent login</option></select></div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[680px] text-left">
                   <thead>
@@ -774,10 +775,10 @@ export default function AdminDashboard() {
                         </td>
 
                         <td className="py-4 text-xs capitalize text-gray-300">{member.verificationStatus?.replaceAll("_"," ") || "none"}</td>
-                        <td className="py-4 text-right">
+                        <td className="py-4 text-right"><button type="button" onClick={()=>setDetailMember(member)} className="mr-2 rounded-lg border border-white/10 px-3 py-2 text-xs">Details</button>
                           <button
                             disabled={Boolean(busyId) || membersLoading}
-                            onClick={() => changeStatus(member)}
+                            onClick={() => {setStatusTarget(member);setStatusReason("");setError("");}}
                             className={`rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50 ${
                               member.isActive
                                 ? "border-red-500/30 text-red-300"
@@ -838,10 +839,21 @@ export default function AdminDashboard() {
               <div className="ll-hero rounded-3xl p-7"><h3 className="font-heading text-3xl font-bold">Subscription operations</h3><p className="mt-3 text-sm text-gray-300">Provider-verified subscription records and identity verification status.</p></div>
               <div className="grid gap-4 sm:grid-cols-2">{operations.recurring.map(item=><div key={item.currency+item.interval} className={cardStyle}><p className="text-sm text-gray-400">Active recurring contract value / {item.interval}</p><h3 className="mt-3 font-heading text-3xl font-bold">{new Intl.NumberFormat(undefined,{style:"currency",currency:item.currency}).format(item.amountCents/100)}</h3><p className="mt-2 text-xs text-gray-400">{item.count} active subscriptions · not collected revenue</p></div>)}{operations.recurring.length===0 && <p className={cardStyle}>No active provider-verified recurring contracts.</p>}</div>
               <div className="grid gap-5 lg:grid-cols-2"><section className={cardStyle}><h3 className="mb-4 font-heading text-xl font-bold">Subscription status</h3>{operations.subscriptions.length===0?<p className="text-sm text-gray-400">No verified subscriptions recorded.</p>:operations.subscriptions.map(item=><div key={item.tier+item.status} className="flex justify-between border-b border-white/10 py-3 text-sm capitalize"><span>{item.tier} · {item.status.replaceAll("_"," ")}</span><strong>{item.count}</strong></div>)}</section><section className={cardStyle}><h3 className="mb-4 font-heading text-xl font-bold">Identity verification</h3>{operations.verification.length===0?<p className="text-sm text-gray-400">No member accounts.</p>:operations.verification.map(item=><div key={item.status} className="flex justify-between border-b border-white/10 py-3 text-sm capitalize"><span>{item.status.replaceAll("_"," ")}</span><strong>{item.count}</strong></div>)}</section></div>
-              </> : operations && activeTab==="audit" ? <section className={cardStyle}><h3 className="font-heading text-xl font-bold">Recent administrator actions</h3><p className="mt-2 text-sm text-gray-400">Latest 30 recorded moderation and account actions.</p>{operations.audit.length===0?<p className="py-8 text-gray-400">No audit records yet.</p>:operations.audit.map(item=><article key={item.id} className="border-b border-white/10 py-4"><div className="flex flex-wrap justify-between gap-2"><strong className="capitalize">{item.action.replaceAll("_"," ")}</strong><time className="text-xs text-gray-400">{new Date(item.createdAt).toLocaleString()}</time></div><p className="mt-2 text-sm text-gray-300">{item.admin} → {item.member}</p>{item.reason && <p className="mt-2 break-words text-sm text-gray-400">{item.reason}</p>}</article>)}</section>:null}
+              </> : operations && activeTab==="audit" ? <section className={cardStyle}><h3 className="font-heading text-xl font-bold">Recent administrator actions</h3><p className="mt-2 text-sm text-gray-400">Latest 30 recorded moderation and account actions.</p><select aria-label="Filter audit actions" value={auditFilter} onChange={e=>setAuditFilter(e.target.value)} className="mt-4 rounded-xl border border-white/10 bg-dark p-3 text-sm"><option value="all">All actions</option>{["profile_approved","profile_rejected","user_suspended","user_activated"].map(value=><option key={value} value={value}>{value.replaceAll("_"," ")}</option>)}</select>{operations.audit.filter(item=>auditFilter==="all"||item.action===auditFilter).length===0?<p className="py-8 text-gray-400">No audit records yet.</p>:operations.audit.filter(item=>auditFilter==="all"||item.action===auditFilter).map(item=><article key={item.id} className="border-b border-white/10 py-4"><div className="flex flex-wrap justify-between gap-2"><strong className="capitalize">{item.action.replaceAll("_"," ")}</strong><time className="text-xs text-gray-400">{new Date(item.createdAt).toLocaleString()}</time></div><p className="mt-2 text-sm text-gray-300">{item.admin} → {item.member}</p>{item.reason && <p className="mt-2 break-words text-sm text-gray-400">{item.reason}</p>}</article>)}</section>:null}
+          </section>}
+          {activeTab==="analytics" && <section className="space-y-5">
+            <div className="ll-hero rounded-3xl p-7"><h3 className="font-heading text-3xl font-bold">Community growth</h3><p className="mt-2 text-sm text-gray-300">Registrations, onboarding and matches · UTC dates</p></div>
+            <div className="flex flex-wrap gap-2">{[7,30].map(days=><button key={days} aria-pressed={analyticsDays===days} onClick={()=>setAnalyticsDays(days)} className={analyticsDays===days?"ll-primary rounded-xl px-4 py-2 text-sm":"rounded-xl border border-white/10 px-4 py-2 text-sm"}>Last {days} days</button>)}</div>
+            {analyticsError&&<p role="alert" className="text-red-300">{analyticsError}<button onClick={loadAnalytics} className="ml-3 underline">Retry</button></p>}
+            {analyticsLoading?<p role="status" className="py-10 text-center">Loading analytics…</p>:!analyticsError&&analytics&&<>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[["Registrations","registrations"],["Matches created","matches"],["Onboarding completed","completed"]].map(([label,key])=><StatCard key={key} title={label} icon={FaChartLine} value={analytics.points.reduce((sum,p)=>sum+p[key],0)}/>)}<StatCard title="Currently active Plus trials" icon={FaCrown} value={analytics.activeTrials}/></div>
+              {[["Registrations","registrations"],["Matches created","matches"],["Onboarding completed","completed"]].map(([label,key])=>{const max=Math.max(1,...analytics.points.map(p=>p[key]));return <section key={key} className={cardStyle}><h3 className="font-heading text-xl font-bold">{label}</h3><div className="mt-5 overflow-x-auto"><div className="flex h-44 min-w-[320px] items-end gap-1" role="img" aria-label={label+" daily counts"}>{analytics.points.map(p=><div key={p.day} className="flex h-full flex-1 items-end" title={p.day+": "+p[key]}><div className="w-full rounded-t bg-brand/75" style={{height:(p[key]/max*100)+"%"}}/></div>)}</div><div className="mt-2 flex justify-between text-xs text-gray-400"><span>{analytics.points[0]?.day}</span><span>{analytics.points.at(-1)?.day}</span></div></div><details className="mt-4 text-sm"><summary className="cursor-pointer text-brand-light">View daily values</summary><div className="mt-3 max-h-60 overflow-y-auto">{analytics.points.map(p=><div key={p.day} className="flex justify-between border-b border-white/10 py-2"><span>{p.day}</span><strong>{p[key]}</strong></div>)}</div></details></section>})}
+            </>}
           </section>}
         </main>
       </div>
+      {statusTarget&&<div role="dialog" aria-modal="true" aria-label="Confirm account status" className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4"><section className="ll-surface w-full max-w-md rounded-3xl p-6"><h2 className="font-heading text-2xl font-bold">{statusTarget.isActive?"Suspend":"Activate"} account</h2><p className="mt-3 text-sm text-gray-300">{statusTarget.name}</p>{statusTarget.isActive&&<label className="mt-4 block text-sm">Suspension reason<textarea autoFocus maxLength={500} value={statusReason} onChange={e=>setStatusReason(e.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-dark p-3" rows={3}/></label>}{error&&<p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}<div className="mt-5 flex justify-end gap-3"><button disabled={Boolean(busyId)} onClick={()=>{setStatusTarget(null);setError("");}} className="rounded-xl border border-white/10 px-4 py-3">Cancel</button><button disabled={Boolean(busyId)||(statusTarget.isActive&&!statusReason.trim())} onClick={()=>changeStatus(statusTarget)} className="ll-primary rounded-xl px-4 py-3 disabled:opacity-50">{busyId?"Updating…":"Confirm"}</button></div></section></div>}
+      {detailMember&&<div role="dialog" aria-modal="true" aria-label="Member details" className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4"><section className="ll-surface w-full max-w-md rounded-3xl p-6"><div className="flex justify-between"><Avatar member={detailMember} size="large"/><button onClick={()=>setDetailMember(null)} aria-label="Close details"><FaTimes/></button></div><h2 className="mt-4 font-heading text-2xl font-bold">{detailMember.name}</h2><p className="break-all text-sm text-gray-400">{detailMember.email}</p><dl className="mt-5 space-y-3 text-sm">{[["Stored membership",detailMember.membership?.plan||"free"],["Identity",detailMember.verificationStatus||"none"],["Profile",detailMember.profile?.moderationStatus||"No profile"],["Joined",detailMember.createdAt?new Date(detailMember.createdAt).toLocaleDateString():"—"],["Last login",detailMember.lastLoginAt?new Date(detailMember.lastLoginAt).toLocaleString():"—"]].map(([label,value])=><div key={label} className="flex justify-between gap-3 border-b border-white/10 pb-2"><dt className="text-gray-400">{label}</dt><dd className="text-right capitalize">{value}</dd></div>)}</dl></section></div>
 
       {/* PROFILE REVIEW MODAL */}
       {selectedMember && (
