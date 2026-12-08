@@ -10,6 +10,8 @@ import {
   startTrial,
 } from "../controllers/subscriptionController.js";
 
+import { requireAge21 } from "../middleware/ageMiddleware.js";
+
 const router = express.Router();
 
 router.use(protect);
@@ -40,6 +42,7 @@ router.get("/me", getMySubscription);
 router.post(
   "/trial/start",
   checkOrigin,
+  requireAge21,
   trialLimiter,
   startTrial
 );
