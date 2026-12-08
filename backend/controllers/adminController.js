@@ -171,6 +171,11 @@ export const getMembers = async (req, res) => {
     }
 
     if (["free","plus","vip"].includes(req.query.plan)) filter["membership.plan"] = req.query.plan;
+    if (["none","pending","in_review","verified","declined"].includes(req.query.identity)) {
+      if (req.query.identity === "none") filter["identityVerification.status"] = {$in:["none",null]};
+      else filter["identityVerification.status"] = req.query.identity;
+    }
+    const sort = req.query.sort === "oldest" ? {createdAt:1,_id:1} : req.query.sort === "name" ? {name:1,_id:1} : req.query.sort === "last_login" ? {lastLoginAt:-1,_id:-1} : {createdAt:-1,_id:-1};
     if (search) {
       const escaped = search.replace(
         /[.*+?^${}()|[\]\\]/g,
@@ -189,7 +194,7 @@ export const getMembers = async (req, res) => {
           "name email role isActive emailVerified " +
           "membership createdAt lastLoginAt identityVerification.status"
         )
-        .sort({ createdAt: -1 })
+        .sort(sort)
         .skip((page - 1) * limit)
         .limit(limit)
         .lean(),
@@ -490,4 +495,31 @@ export const getAdminOperations = async (req,res) => {
     ]);
     return res.json({success:true,subscriptions:subscriptions.map(x=>({...x._id,count:x.count})),recurring:current.map(x=>({...x._id,amountCents:x.amountCents,count:x.count})),verification:verification.map(x=>({status:x._id,count:x.count})),audit:audit.map(x=>({id:String(x._id),admin:x.admin?.name||"Former administrator",member:x.targetUser?.name||"Former member",action:x.action,reason:x.reason,createdAt:x.createdAt}))});
   } catch(error){return sendServerError(res,error);}
+};
+
+ // Aggregate registrations and completed matches, not fabricated engagement.
+export const getAdminAnalytics = async (req,res) => {
+  try {
+    const days = req.query.days === "7" ? 7 : 30;
+    const end = new Date(); end.setUTCHours(0,0,0,0); end.setUTCDate(end.getUTCDate()+1);
+    const start = new Date(end); start.setUTCDate(start.getUTCDate()-days);
+    const series = (field,extra={}) => [
+      {$match:{...extra,[field]:{$gte:start,$lt:end}}},
+      {$group:{_id:{$dateToString:{format:"%Y-%m-%d",date:"$"+field,timezone:"UTC"}},count:{$sum:1}}}
+    ];
+    const [registrations,matches,completed,activeTrials] = await Promise.all([
+      User.aggregate(series("createdAt",{role:"user"})),
+      Match.aggregate(series("matchedAt")),
+      Profile.aggregate(series("onboarding.completedAt",{"onboarding.completed":true})),
+      User.countDocuments({role:"user",isActive:true,"membership.plan":"plus","membership.status":"trialing","membership.trialEndsAt":{$gt:new Date()}})
+    ]);
+    const lookup = rows => new Map(rows.map(row=>[row._id,row.count]));
+    const a=lookup(registrations),b=lookup(matches),c=lookup(completed);
+    const points=Array.from({length:days},(_,i)=>{
+      const date=new Date(start);date.setUTCDate(date.getUTCDate()+i);
+      const day=date.toISOString().slice(0,10);
+      return {day,registrations:a.get(day)||0,matches:b.get(day)||0,completed:c.get(day)||0};
+    });
+    res.json({success:true,days,points,activeTrials});
+  }catch(error){return sendServerError(res,error);}
 };
