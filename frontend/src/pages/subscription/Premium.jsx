@@ -100,6 +100,8 @@ export default function Premium() {
   const [redirecting, setRedirecting] = useState(false);
   const [config, setConfig] = useState(null);
   const expiredTrial = useRef(null);
+  const [interval, setIntervalChoice] = useState("month");
+  const yearlyAvailable = config?.plans?.some(p => p.interval === "year" && p.checkoutAvailable && Number.isFinite(p.priceCents));
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -216,36 +218,12 @@ export default function Premium() {
   return (
     <div className="min-h-screen bg-dark text-white">
 
-      {/* HEADER */}
-      <header className="border-b border-white/10 bg-[#17111f]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <Link
-            to="/dashboard"
-            className="flex items-center gap-3 text-sm font-semibold text-gray-300 hover:text-white"
-          >
-            <FaArrowLeft />
-            Dashboard
-          </Link>
 
-          <Link
-            to="/premium"
-            className="flex items-center gap-2 font-heading text-xl font-bold"
-          >
-            <FaHeart className="text-brand" />
-            LastLink
-          </Link>
 
-          <span className="flex items-center gap-2 rounded-full border border-yellow-500/20 bg-yellow-500/10 px-3 py-2 text-xs font-semibold text-yellow-300">
-            <FaCrown />
-            Premium
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl space-y-10 px-5 py-10 sm:px-8">
+      <main className="mx-auto max-w-7xl space-y-7 px-4 py-6 sm:px-7">
 
         {/* PREMIUM HERO */}
-        <section className="relative overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-br from-[#54263e] via-[#321d3c] to-[#1b172c] px-6 py-12 text-center sm:px-12 sm:py-16">
+        <section className="relative overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-br from-[#54263e] via-[#321d3c] to-[#1b172c] px-5 py-9 text-center sm:px-10 sm:py-12">
           <div className="pointer-events-none absolute -left-20 top-0 h-72 w-72 rounded-full bg-brand/20 blur-[90px]" />
           <div className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-purple-500/20 blur-[90px]" />
 
@@ -328,6 +306,7 @@ export default function Premium() {
                       : "Free"}{" "}
                   access
                 </span>
+                <Link to="/billing" className="ml-auto rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-brand-light">Billing details</Link>
               </div>
             </section>
 
@@ -409,9 +388,12 @@ export default function Premium() {
                 </p>
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-3">
+              {yearlyAvailable && <div className="mx-auto mb-8 flex w-fit gap-1 rounded-xl border border-white/10 bg-dark-card p-1" role="group" aria-label="Billing frequency">
+                {["month", "year"].map(value => <button key={value} type="button" aria-pressed={interval === value} disabled={starting || redirecting} onClick={() => setIntervalChoice(value)} className={`rounded-lg px-5 py-2 text-sm ${interval === value ? "bg-brand text-white" : "text-gray-300"}`}>{value === "month" ? "Monthly" : "Yearly"}</button>)}
+              </div>}
+              <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
                 {plans.map((plan) => {
-                  const option = config?.plans?.find((item) => item.code === `${plan.id}_monthly`);
+                  const option = config?.plans?.find((item) => item.tier === plan.id && item.interval === interval);
                   const price = typeof option?.priceCents === "number" ? new Intl.NumberFormat(undefined, { style: "currency", currency: option.currency || "USD" }).format(option.priceCents / 100) : "Not configured";
                   const featured = plan.id === "plus";
                   const current =
@@ -464,7 +446,7 @@ export default function Premium() {
                               {price}
 
                               <span className="ml-2 text-sm font-normal text-gray-400">
-                                /month
+                                /{interval}
                               </span>
                             </p>
 
@@ -517,24 +499,24 @@ export default function Premium() {
                           <>
                             <button
                               type="button"
-                              disabled={redirecting || starting}
+                              disabled={redirecting || starting || loading}
                               onClick={() =>
                                 goToStripe(
                                   billing.hasSubscription
                                     ? billingAPI.portal
-                                    : () => billingAPI.checkout(`${plan.id}_monthly`)
+                                    : () => billingAPI.checkout(option.code)
                                 )
                               }
-                              className="w-full rounded-xl bg-brand px-5 py-3.5 text-sm font-semibold text-white disabled:opacity-50"
+                              className={`w-full rounded-xl px-5 py-3.5 text-sm font-semibold text-white disabled:opacity-50 ${plan.id === "vip" ? "bg-[#80582f] hover:bg-[#966b3c]" : "bg-brand hover:bg-brand-dark"}`}
                             >
-                              {billing.hasSubscription
+                              {redirecting ? "Opening secure billing…" : billing.hasSubscription
                                 ? current ? "Manage current plan" : "Change plan in billing"
                                 : `Subscribe to ${plan.id === "vip" ? "VIP" : "Plus"}`}
                             </button>
 
                             {!billing.hasSubscription && (
                               <p className="mt-3 text-center text-xs leading-5 text-gray-400">
-                                {price} per month,
+                                {price} per {interval},
                                 charged today and renewed automatically until you
                                 cancel. Cancel anytime from Billing.{" "}
                                 <Link to="/legal/terms" className="underline">Terms</Link>
@@ -570,6 +552,14 @@ export default function Premium() {
               </div>
             </section>
 
+            <section className="rounded-2xl border border-white/10 bg-dark-card p-5 sm:p-7">
+              <h2 className="font-heading text-xl font-bold">Membership questions</h2>
+              {[
+                ["How does the free trial work?", "Eligible members can activate a one-time Plus trial. No card is required and it does not automatically become a paid plan."],
+                ["How can I change or cancel my plan?", "Open Billing to manage your subscription through Stripe. Available changes depend on your billing account and portal configuration."],
+                ["When do premium benefits activate?", "After Stripe confirms your payment and the application verifies your subscription. Use Refresh in Billing if the confirmation is delayed."]
+              ].map(([q,a]) => <details key={q} className="border-b border-white/10 py-4 last:border-0"><summary className="cursor-pointer font-semibold">{q}</summary><p className="mt-3 text-sm leading-6 text-gray-300">{a}</p></details>)}
+            </section>
             {/* ACCOUNT NOTE */}
             <section className="rounded-2xl border border-white/10 bg-white/[0.025] p-6">
               <div className="flex items-start gap-4">
