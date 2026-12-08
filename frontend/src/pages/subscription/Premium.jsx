@@ -31,6 +31,7 @@ const PLAN_DESCRIPTIONS = {
 
 const FEATURE_LABELS = {
   dailyLikes: "Daily likes",
+  dailySuperLikes: "Daily Super Likes",
   dailyAI: "AI assistance requests per day",
   seeLikes: "See who liked you",
   advancedFilters: "Advanced discovery filters",
@@ -42,6 +43,7 @@ const FEATURE_LABELS = {
 
 const FEATURE_ORDER = [
   "dailyLikes",
+  "dailySuperLikes",
   "messaging",
   "seeLikes",
   "advancedFilters",
@@ -60,10 +62,11 @@ function formatFeature(value, key) {
     return "Unlimited";
   }
 
+  if (key === "dailySuperLikes") return value > 0 ? value + " / day" : false;
   if (key === "monthlyBoosts") {
     return value === 0
       ? false
-      : `${value} / month`;
+      : `${value} / month (30 min each)`;
   }
 
   return value == null ? false : String(value);
