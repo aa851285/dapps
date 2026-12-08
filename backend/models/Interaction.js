@@ -17,7 +17,7 @@ const interactionSchema = new mongoose.Schema(
 
     action: {
       type: String,
-      enum: ["like", "pass"],
+      enum: ["like", "pass", "super_like"],
       required: true,
     },
   },
