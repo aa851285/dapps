@@ -10,9 +10,9 @@ const cookieOptions = () => ({
   path: "/",
 });
 
-export const createSession = (res, userId) => {
+export const createSession = (res, userId, sessionVersion = 0) => {
   const token = jwt.sign(
-    { sub: userId.toString() },
+    { sub: userId.toString(), sv: sessionVersion },
     process.env.JWT_SECRET,
     {
       expiresIn: "7d",
@@ -31,3 +31,7 @@ export const clearSession = (res) => {
 };
 
 export { COOKIE_NAME };
+
+export function sessionVersionMatches(decoded, user) {
+  return Number.isSafeInteger(decoded?.sv ?? 0) && (decoded?.sv ?? 0) === (user?.sessionVersion ?? 0);
+}
