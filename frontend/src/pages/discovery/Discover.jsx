@@ -1,7 +1,8 @@
+import DiscoveryPhoto from "./DiscoveryPhoto";
 import ReportMemberButton from "../../components/common/ReportMemberButton";
 import BlockMemberButton from "../../components/common/BlockMemberButton";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -39,6 +40,8 @@ export default function Discover() {
   const [view,setView]=useState("focus");
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState(null);
+  const actionLock=useRef(false);
+  const [actionError,setActionError]=useState("");
   const [error, setError] = useState("");
   const [notification, setNotification] = useState("");
   const [newMatch, setNewMatch] = useState(null);
@@ -189,7 +192,9 @@ export default function Discover() {
 
  
 const handleAction = async (member, action) => {
-  if (actingId) return false;
+  if (actionLock.current) return false;
+  actionLock.current=true;
+  setActionError("");
 
   setActingId(member.userId);
   setError("");
@@ -206,8 +211,8 @@ const handleAction = async (member, action) => {
     }
 
     if (action === "like") {
-      // Wait until the heart explosion finishes.
-      await new Promise(resolve => window.setTimeout(resolve, 1050));
+      // Allow the confirmed Like animation to finish before advancing.
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) await new Promise(resolve => window.setTimeout(resolve, 300));
       {
         setMembers((previous) =>
           previous.filter(
@@ -247,15 +252,13 @@ const handleAction = async (member, action) => {
         setLikeQuota(response.quota);
       }
     } else {
-      setError(
-        response?.message ||
-          "Unable to save your decision."
-      );
+      setActionError(response?.message || "Unable to save your decision.");
     }
 
     if(action==="like") throw err;
     return false;
   } finally {
+    actionLock.current=false;
     setActingId(null);
   }
 };
@@ -267,10 +270,10 @@ const handleAction = async (member, action) => {
 
 
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-7">
+      <main className="ll-discovery mx-auto max-w-7xl px-4 py-6 sm:px-7">
 
         {/* INTRO */}
-        <section className="ll-hero relative mb-8 overflow-hidden rounded-3xl p-7 sm:p-10">
+        <section className="ll-hero relative mb-5 overflow-hidden rounded-3xl p-5 sm:p-7">
           <div className="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-brand/20 blur-[85px]" />
 
           <div className="relative">
@@ -279,7 +282,7 @@ const handleAction = async (member, action) => {
               LastLink Discovery
             </span>
 
-            <h2 className="mt-5 font-heading text-3xl font-bold sm:text-4xl">
+            <h2 className="mt-3 font-heading text-2xl font-bold sm:text-3xl">
               Find someone worth meeting.
             </h2>
 
@@ -384,7 +387,7 @@ const handleAction = async (member, action) => {
 
 
         {/* DAILY LIKE ALLOWANCE */}
-        <section className="mb-7 flex flex-col gap-5 rounded-2xl border border-white/10 bg-[#211a2c] p-6 sm:flex-row sm:items-center sm:justify-between">
+        <section className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-dark-card p-4">
           <div>
             <div className="mb-3 flex items-center gap-2 text-brand-light">
               <FaHeart />
@@ -456,61 +459,22 @@ const handleAction = async (member, action) => {
 
 
         {!loading && !error && members.length>0 && <div className="mb-5 flex items-center justify-between gap-3"><span className="text-sm text-gray-400">{view==="focus"?"One connection at a time":"Browse your suggestions"}</span><div role="group" aria-label="Discovery view" className="flex gap-1 rounded-xl border border-white/10 p-1">{[["focus","Focus"],["grid","Grid"]].map(([value,label])=><button key={value} type="button" disabled={Boolean(actingId)} aria-pressed={view===value} onClick={()=>setView(value)} className={view===value?"ll-primary rounded-lg px-3 py-2 text-xs":"rounded-lg px-3 py-2 text-xs text-gray-300"}>{label}</button>)}</div></div>}
+        {actionError&&<p role="alert" className="mb-4 rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-300">{actionError}</p>}
+        {!loading&&!error&&view==="focus"&&members.length>0&&<p className="mb-3 text-center text-xs text-gray-400">Swipe photo left to pass or right to like · or use the buttons below</p>}
         {/* MEMBER CARDS */}
         {!loading && !error && (
           <div className={view==="focus"?"mx-auto grid max-w-lg gap-5":"grid gap-5 md:grid-cols-2 2xl:grid-cols-3"}>
             {(view==="focus"?members.slice(0,1):members).map(member => (
               <article
                 key={member.userId}
-                className="ll-surface ll-lift group overflow-hidden rounded-3xl transition duration-300 hover:-translate-y-1 hover:border-brand/30 hover:shadow-2xl hover:shadow-brand/5"
+                className="ll-surface ll-profile-card overflow-hidden rounded-3xl"
               >
-                {/* PROFILE PHOTO */}
-                <div className="relative aspect-[4/4.5] overflow-hidden bg-[#382b43]">
-                  {member.primaryPhoto ? (
-                    <img
-                      src={member.primaryPhoto}
-                      alt={`${member.displayName}'s profile`}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <FaUserCircle className="text-7xl text-white/20" />
-                    </div>
-                  )}
-
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#130d1d] via-[#130d1d]/40 to-transparent p-6 pt-20">
-                    <h3 className="font-heading text-2xl font-bold">
-                      {member.displayName}
-                      {member.age !== null && (
-                        <span className="font-normal text-white/80">
-                          , {member.age}
-                        </span>
-                      )}
-                    </h3>
-
-                    {member.idVerified && (
-                      <p className="mt-2 text-xs font-semibold text-green-400">
-                        &#10003; ID verified
-                      </p>
-                    )}
-
-                    {member.city && (
-                      <p className="mt-2 flex items-center gap-2 text-xs text-gray-200">
-                        <FaMapMarkerAlt className="text-brand-light" />
-                        {member.city}
-                        {member.country
-                          ? `, ${member.country}`
-                          : ""}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
+                <DiscoveryPhoto member={member} focus={view==="focus"} disabled={Boolean(actingId)} onDecision={action=>handleAction(member,action).catch(()=>{})}/>
                 {/* DETAILS */}
                 <div className="space-y-4 p-5">
+                  <details className="rounded-xl border border-white/10 px-3 py-2"><summary className="cursor-pointer text-xs text-gray-400">Safety options</summary><div className="mt-3 flex flex-wrap gap-2">
                   <BlockMemberButton userId={member.userId} name={member.displayName} onBlocked={id=>{setMembers(items=>items.filter(item=>item.userId!==id));setNotification("Member blocked.");}}/>
-                  <ReportMemberButton userId={member.userId}/>
+                  <ReportMemberButton userId={member.userId}/></div></details>
                   {member.occupation && (
                     <p className="flex items-center gap-2 text-xs text-gray-400">
                       <FaBriefcase className="text-brand-light" />
@@ -518,7 +482,7 @@ const handleAction = async (member, action) => {
                     </p>
                   )}
 
-                  <p className="line-clamp-3 min-h-16 text-sm leading-6 text-gray-300">
+                  <p className="text-sm leading-6 text-gray-300">
                     {member.bio ||
                       "Explore this member's interests and relationship goals."}
                   </p>
@@ -552,7 +516,7 @@ const handleAction = async (member, action) => {
                       onClick={() =>
                         handleAction(member, "pass")
                       }
-                      className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3.5 text-sm font-semibold text-gray-300 transition hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-40"
+                      className="ll-pass-button flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-3.5 text-sm font-semibold text-gray-300 disabled:opacity-40"
                     >
                       <FaTimes />
                       Pass
