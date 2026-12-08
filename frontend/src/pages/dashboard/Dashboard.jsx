@@ -1,19 +1,13 @@
 
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import {
     FaHeart,
-    FaHome,
     FaCompass,
     FaComments,
     FaUserCircle,
     FaCrown,
-    FaCog,
-    FaSignOutAlt,
-    FaBars,
-    FaTimes,
-    FaLock,
     FaArrowRight,
     FaRegHeart,
     FaShieldAlt,
@@ -24,90 +18,11 @@ import {
     FaRedoAlt,
     FaMapMarkerAlt,
     FaBriefcase,
-    FaEdit,
-    FaBell,
-    FaSpinner,
-    FaCreditCard,
 } from "react-icons/fa";
 
 import { useAuth } from "../../context/AuthContext";
 import { profileAPI } from "../../api/axios";
-import { Logo } from "../../assets";
 
-
-const menuItems = [
-    {
-        icon: FaHome,
-        title: "Overview",
-        path: "/dashboard",
-        ready: true,
-    },
-    {
-        icon: FaCompass,
-        title: "Discover",
-        path: "/discover",
-        ready: true,
-    },
-    {
-        icon: FaHeart,
-        title: "My Matches",
-        path: "/matches",
-        ready: true,
-    },
-    {
-        icon: FaComments,
-        title: "Messages",
-        path: "/messages",
-        ready: true,
-    },
-    {
-        icon: FaUserCircle,
-        title: "My Profile",
-        path: "/profile",
-        ready: true,
-    },
-    {
-        icon: FaCrown,
-        title: "Premium",
-        ready: false,
-    },
-    {
-        icon: FaCog,
-        title: "Settings",
-        ready: false,
-    },
-
-    {
-        icon: FaShieldAlt,
-        title: "ID Verification",
-        path: "/verify",
-        ready: true,
-    },
-    {
-        icon: FaCrown,
-        title: "Premium",
-        path: "/premium",
-        ready: true,
-    },
-
-
-    {
-        icon: FaRegHeart,
-        title: "Who Liked Me",
-        path: "/likes-received",
-        ready: true,
-    },
-
-    {
-        icon: FaCreditCard,
-        title: "Billing & Membership",
-        path: "/billing",
-        ready: true,
-    },
-
-
-
-];
 
 
 const features = [
@@ -115,32 +30,28 @@ const features = [
         icon: FaCompass,
         title: "Discover People",
         description: "Explore profiles and discover potential connections.",
-        status: "Coming soon",
+        path: "/discover",
     },
     {
         icon: FaRegHeart,
         title: "Your Matches",
         description: "Connect with members who share mutual interest.",
-        status: "Coming soon",
+        path: "/matches",
     },
     {
         icon: FaComments,
         title: "Private Messages",
         description: "Enjoy conversations with your future matches.",
-        status: "Coming soon",
+        path: "/messages",
     },
 ];
 
 export default function Dashboard() {
-    const { user, logout } = useAuth();
-    const navigate = useNavigate();
+    const { user } = useAuth();
 
-    const [sidebarOpen, setSidebarOpen] = useState(false);
     const [profile, setProfile] = useState(null);
     const [loadingProfile, setLoadingProfile] = useState(true);
     const [profileError, setProfileError] = useState("");
-    const [logoutError, setLogoutError] = useState("");
-    const [loggingOut, setLoggingOut] = useState(false);
 
     async function loadProfile() {
         setLoadingProfile(true);
@@ -184,21 +95,6 @@ export default function Dashboard() {
         };
     }, []);
 
-    const handleLogout = async () => {
-        if (loggingOut) return;
-
-        setLoggingOut(true);
-        setLogoutError("");
-
-        try {
-            await logout();
-            navigate("/signin", { replace: true });
-        } catch {
-            setLogoutError("Unable to sign out. Please try again.");
-        } finally {
-            setLoggingOut(false);
-        }
-    };
 
     const name =
         profile?.displayName ||
@@ -206,7 +102,6 @@ export default function Dashboard() {
         "LastLink Member";
 
     const firstName = name.trim().split(/\s+/)[0];
-    const initial = name.charAt(0).toUpperCase();
 
     const photos = profile?.photos || [];
 
@@ -232,192 +127,9 @@ export default function Dashboard() {
     return (
         <div className="min-h-screen bg-dark text-white">
 
-            {/* MOBILE HEADER */}
-            <header className="flex h-[76px] items-center justify-between border-b border-dark-border bg-[#17111f] px-5 lg:hidden">
-                <Link
-                    to="/dashboard"
-                    className="flex items-center gap-2 font-heading text-2xl font-extrabold"
-                >
-                    <FaHeart className="text-brand" />
-           
-                    <img src={Logo} />
-                </Link>
-
-                <button
-                    type="button"
-                    onClick={() => setSidebarOpen(true)}
-                    aria-label="Open navigation"
-                    className="rounded-xl border border-white/10 p-3 text-white"
-                >
-                    <FaBars />
-                </button>
-            </header>
-
-            {/* MOBILE OVERLAY */}
-            {sidebarOpen && (
-                <button
-                    type="button"
-                    aria-label="Close navigation"
-                    onClick={() => setSidebarOpen(false)}
-                    className="fixed inset-0 z-40 bg-black/70 lg:hidden"
-                />
-            )}
-
-            {/* SIDEBAR */}
-            <aside
-                className={`fixed inset-y-0 left-0 z-50 flex w-[276px] flex-col border-r border-white/10 bg-[#17111f] transition-transform duration-300 lg:translate-x-0 ${sidebarOpen
-                    ? "translate-x-0"
-                    : "-translate-x-full"
-                    }`}
-            >
-                <div className="flex h-[88px] items-center justify-between border-b border-white/10 px-7">
-                    <Link
-                        to="/dashboard"
-                        className="flex items-center gap-3 font-heading text-2xl font-extrabold"
-                    >
-                        <FaHeart className="text-3xl text-brand" />
-                      
-                         <img src={Logo} />
-                    </Link>
-
-                    <button
-                        type="button"
-                        onClick={() => setSidebarOpen(false)}
-                        aria-label="Close menu"
-                        className="text-gray-400 lg:hidden"
-                    >
-                        <FaTimes />
-                    </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto px-4 py-7">
-                    <p className="mb-4 px-4 text-[11px] font-bold uppercase tracking-[2px] text-gray-500">
-                        Member Navigation
-                    </p>
-
-                    <nav className="space-y-1">
-                        {menuItems.map((item) => {
-                            const Icon = item.icon;
-
-                            if (item.ready) {
-                                return (
-                                    <Link
-                                        key={item.title}
-                                        to={item.path}
-                                        onClick={() => setSidebarOpen(false)}
-                                        className="flex items-center gap-4 rounded-xl border border-brand/20 bg-brand/15 px-4 py-3.5 text-sm font-semibold text-brand-light"
-                                    >
-                                        <Icon size={17} />
-                                        {item.title}
-                                    </Link>
-                                );
-                            }
-
-                            return (
-                                <div
-                                    key={item.title}
-                                    className="flex items-center gap-4 rounded-xl px-4 py-3.5 text-sm text-gray-500"
-                                    title="This feature is in development"
-                                >
-                                    <Icon size={17} />
-                                    <span className="flex-1">{item.title}</span>
-                                    <FaLock size={10} />
-                                </div>
-                            );
-                        })}
-                    </nav>
-
-                    <div className="mt-9 rounded-2xl border border-yellow-500/20 bg-yellow-500/[0.06] p-5">
-                        <Link
-                            to="/premium"
-                            className="inline-flex items-center justify-center gap-3 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
-                        >
-                            <FaCrown />
-                            Explore Memberships
-                            <FaArrowRight />
-                        </Link>
-                        <p className="mt-2 text-xs leading-6 text-gray-400">
-                            Enhanced discovery and exclusive features
-                            are being developed.
-                        </p>
-                        <span className="mt-4 inline-block rounded-full border border-yellow-500/20 px-3 py-1.5 text-[11px] text-yellow-200">
-                            Coming Soon
-                        </span>
-                    </div>
-                </div>
-
-                {/* ACCOUNT */}
-                <div className="border-t border-white/10 p-4">
-                    <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/[0.045] p-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand font-bold">
-                            {mainPhoto ? (
-                                <img
-                                    src={mainPhoto.url}
-                                    alt="Your profile"
-                                    className="h-full w-full object-cover"
-                                />
-                            ) : (
-                                initial
-                            )}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">
-                                {name}
-                            </p>
-                            <p className="truncate text-xs capitalize text-gray-500">
-                                {membership} member
-                            </p>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={handleLogout}
-                        disabled={loggingOut}
-                        className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-gray-400 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
-                    >
-                        {loggingOut ? (
-                            <FaSpinner className="animate-spin" />
-                        ) : (
-                            <FaSignOutAlt />
-                        )}
-                        Sign Out
-                    </button>
-                </div>
-            </aside>
-
-            {/* MAIN WEBSITE CONTENT */}
-            <div className="lg:ml-[276px]">
-                <header className="hidden h-[88px] items-center justify-between border-b border-dark-border px-8 lg:flex xl:px-12">
-                    <div>
-                        <h2 className="font-heading text-lg font-bold">
-                            Member Dashboard
-                        </h2>
-                        <p className="mt-1 text-xs text-gray-500">
-                            Manage your LastLink dating experience
-                        </p>
-                    </div>
-
-                    <div className="flex items-center gap-5">
-                        <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-4 py-2 text-xs font-semibold capitalize text-brand-light">
-                            <FaHeart size={11} />
-                            {membership} Membership
-                        </span>
-
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand font-bold">
-                            {initial}
-                        </div>
-                    </div>
-                </header>
-
+            <div>
                 <main className="mx-auto max-w-[1400px] space-y-8 px-5 py-8 sm:px-8 xl:px-12">
 
-                    {logoutError && (
-                        <div role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
-                            {logoutError}
-                        </div>
-                    )}
 
                     {profileError && (
                         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-4 text-sm text-yellow-100">
@@ -452,17 +164,16 @@ export default function Dashboard() {
 
                             <p className="mt-5 max-w-lg text-sm leading-7 text-gray-300">
                                 Your space for meaningful connections.
-                                Manage your dating profile and get ready
-                                to explore the LastLink community.
+                                Discover new people, build connections and manage your dating profile in one place.
                             </p>
 
 
                             <Link
-                                to="/profile"
+                                to="/discover"
                                 className="mt-7 inline-flex items-center gap-3 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
                             >
-                                <FaUserCircle />
-                                View My Profile
+                                <FaCompass />
+                                Start discovering
                                 <FaArrowRight size={12} />
                             </Link>
 
@@ -629,8 +340,7 @@ export default function Dashboard() {
                                 Your Dating Experience
                             </h2>
                             <p className="mt-2 text-sm text-gray-400">
-                                These member features will be activated
-                                as we build the next modules.
+                                Explore your connections and start conversations. Membership and verification rules still apply.
                             </p>
                         </div>
 
@@ -655,10 +365,7 @@ export default function Dashboard() {
                                             {feature.description}
                                         </p>
 
-                                        <div className="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-gray-500">
-                                            <FaLock />
-                                            {feature.status}
-                                        </div>
+                                        <Link to={feature.path} className="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-sm font-semibold text-brand-light">Open {feature.title}<FaArrowRight /></Link>
                                     </div>
                                 );
                             })}
@@ -681,14 +388,11 @@ export default function Dashboard() {
                                 <p className="mt-3 max-w-xl text-sm leading-7 text-gray-400">
                                     Unlimited likes, advanced filters,
                                     enhanced messaging and premium profile
-                                    features are planned for our subscription system.
+                                    features are available on eligible plans.
                                 </p>
                             </div>
 
-                            <span className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-6 py-3.5 text-sm font-semibold text-yellow-200">
-                                <FaLock />
-                                Coming Soon
-                            </span>
+                            <Link to="/premium" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white"><FaCrown/> View memberships</Link>
                         </div>
                     </section>
 
