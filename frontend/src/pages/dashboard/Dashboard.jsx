@@ -1,413 +1,66 @@
+import {useCallback,useEffect,useState} from "react";
+import {Link} from "react-router-dom";
+import {FaHeart,FaCompass,FaComments,FaUserCircle,FaCrown,FaArrowRight,FaRegHeart,FaShieldAlt,FaCamera,FaCheckCircle,FaRedoAlt,FaMapMarkerAlt,FaEnvelope,FaSlidersH} from "react-icons/fa";
+import {useAuth} from "../../context/AuthContext";
+import {profileAPI,subscriptionAPI,discoverAPI,messageAPI} from "../../api/axios";
 
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-
-import {
-    FaHeart,
-    FaCompass,
-    FaComments,
-    FaUserCircle,
-    FaCrown,
-    FaArrowRight,
-    FaRegHeart,
-    FaShieldAlt,
-    FaStar,
-    FaCamera,
-    FaCheckCircle,
-    FaExclamationTriangle,
-    FaRedoAlt,
-    FaMapMarkerAlt,
-    FaBriefcase,
-} from "react-icons/fa";
-
-import { useAuth } from "../../context/AuthContext";
-import { profileAPI, subscriptionAPI, discoverAPI, messageAPI } from "../../api/axios";
-
-
-
-const features = [
-    {
-        icon: FaCompass,
-        title: "Discover People",
-        description: "Explore profiles and discover potential connections.",
-        path: "/discover",
-    },
-    {
-        icon: FaRegHeart,
-        title: "Your Matches",
-        description: "Connect with members who share mutual interest.",
-        path: "/matches",
-    },
-    {
-        icon: FaComments,
-        title: "Private Messages",
-        description: "Enjoy conversations with your future matches.",
-        path: "/messages",
-    },
+function Avatar({src,name,size="h-16 w-16"}){
+ return <span className={"flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand/25 bg-brand/10 "+size}>{src?<img src={src} alt={name||""} loading="lazy" className="h-full w-full object-cover"/>:<FaUserCircle aria-hidden="true" className="text-3xl text-brand-light"/>}</span>;
+}
+function SectionHeading({title,description,to,label="View all"}){
+ return <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-heading text-xl font-bold">{title}</h2>{description&&<p className="mt-1 text-sm text-gray-400">{description}</p>}</div>{to&&<Link to={to} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-light">{label}<FaArrowRight size={11}/></Link>}</div>;
+}
+function Stat({icon:Icon,label,value,to,loading}){
+ return <Link to={to} className="ll-surface ll-lift flex min-w-0 items-center gap-3 rounded-2xl p-4"><span className="ll-dashboard-icon"><Icon/></span><span className="min-w-0 flex-1"><span className="block text-xs text-gray-400">{label}</span><strong className="mt-1 block truncate font-heading text-xl">{loading?"…":value??"—"}</strong></span><FaArrowRight aria-hidden="true" className="shrink-0 text-xs text-brand-light"/></Link>;
+}
+const shortcuts=[
+ [FaCompass,"Discover","Meet someone new","/discover"],
+ [FaRegHeart,"Likes you","Explore incoming likes","/likes-received"],
+ [FaCamera,"Edit profile","Make a great first impression","/profile"],
+ [FaShieldAlt,"Safety & privacy","Manage your boundaries","/safety"]
 ];
-
-export default function Dashboard() {
-    const { user } = useAuth();
-
-    const [profile, setProfile] = useState(null);
-    const [activity,setActivity]=useState({membership:null,matches:null,unread:null});
-    useEffect(()=>{let active=true;Promise.allSettled([subscriptionAPI.getMe(),discoverAPI.getMatches(),messageAPI.getConversations()]).then(([m,a,c])=>{if(active)setActivity({membership:m.status==="fulfilled"?m.value.data.membership:null,matches:a.status==="fulfilled"?(a.value.data.matches||[]):null,unread:c.status==="fulfilled"?(c.value.data.conversations||[]).reduce((n,x)=>n+Number(x.unreadCount||0),0):null});});return()=>{active=false;};},[]);
-    const [loadingProfile, setLoadingProfile] = useState(true);
-    const [profileError, setProfileError] = useState("");
-
-    async function loadProfile() {
-        setLoadingProfile(true);
-        setProfileError("");
-
-        try {
-            const { data } = await profileAPI.getMe();
-            setProfile(data.profile);
-        } catch (error) {
-            setProfileError(
-                error.response?.data?.message ||
-                "Could not load your profile."
-            );
-        } finally {
-            setLoadingProfile(false);
-        }
-    }
-
-    useEffect(() => {
-        let active = true;
-
-        profileAPI
-            .getMe()
-            .then(({ data }) => {
-                if (active) setProfile(data.profile);
-            })
-            .catch((error) => {
-                if (active) {
-                    setProfileError(
-                        error.response?.data?.message ||
-                        "Could not load your profile."
-                    );
-                }
-            })
-            .finally(() => {
-                if (active) setLoadingProfile(false);
-            });
-
-        return () => {
-            active = false;
-        };
-    }, []);
-
-
-    const name =
-        profile?.displayName ||
-        user?.name ||
-        "LastLink Member";
-
-    const firstName = name.trim().split(/\s+/)[0];
-
-    const photos = profile?.photos || [];
-
-    const mainPhoto =
-        photos.find((photo) => photo.isPrimary) ||
-        photos[0];
-
-    const completion = Math.min(
-        100,
-        Math.max(
-            0,
-            Number(profile?.completionPercentage || 0)
-        )
-    );
-
-    const membership = activity.membership?.plan || "Unavailable";
-
-    const location = [
-        profile?.location?.city,
-        profile?.location?.country,
-    ].filter(Boolean).join(", ");
-
-    return (
-        <div className="min-h-screen bg-dark text-white">
-
-            <div>
-                <main className="mx-auto max-w-[1400px] space-y-7 px-4 py-6 sm:px-7 xl:px-10">
-
-
-                    {profileError && (
-                        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-4 text-sm text-yellow-100">
-                            <span>{profileError}</span>
-                            <button
-                                type="button"
-                                onClick={loadProfile}
-                                className="inline-flex items-center gap-2 font-semibold"
-                            >
-                                <FaRedoAlt />
-                                Retry
-                            </button>
-                        </div>
-                    )}
-
-                    {/* HERO */}
-                    <section className="ll-hero relative overflow-hidden rounded-3xl p-7 sm:p-10">
-                        <div className="pointer-events-none absolute -right-12 -top-20 h-80 w-80 rounded-full bg-brand/20 blur-[90px]" />
-
-                        <div className="relative z-10 max-w-2xl lg:max-w-[65%]">
-                            <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/15 px-4 py-2 text-xs font-semibold text-brand-light">
-                                <FaHeart />
-                                Welcome to LastLink
-                            </span>
-
-                            <h1 className="mt-6 font-heading text-3xl font-extrabold leading-tight sm:text-4xl xl:text-5xl">
-                                Welcome back,
-                                <span className="block text-brand-light">
-                                    {firstName}!
-                                </span>
-                            </h1>
-
-                            <p className="mt-5 max-w-lg text-sm leading-7 text-gray-300">
-                                Your space for meaningful connections.
-                                Discover new people, build connections and manage your dating profile in one place.
-                            </p>
-
-
-                            <Link
-                                to="/discover"
-                                className="mt-7 inline-flex items-center gap-3 ll-primary rounded-xl px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
-                            >
-                                <FaCompass />
-                                Start discovering
-                                <FaArrowRight size={12} />
-                            </Link>
-
-                        </div>
-                        <div aria-hidden="true" className="pointer-events-none absolute bottom-[-45px] right-[-30px] hidden h-72 w-72 rotate-[-12deg] items-center justify-center rounded-[70px] border border-brand/20 bg-brand/5 lg:flex"><FaHeart className="text-[120px] text-brand/25"/></div>
-                    </section>
-                    <section className="grid gap-3 sm:grid-cols-3">
-                      {[[FaHeart,"Your matches",activity.matches?.length,"/matches"],[FaComments,"Unread messages",activity.unread,"/messages"],[FaCrown,"Your membership",activity.membership?.planName,"/premium"]].map(([Icon,label,value,to])=><Link key={to} to={to} className="ll-surface ll-lift flex items-center gap-4 rounded-2xl p-4"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand-light"><Icon size={20}/></span><span className="min-w-0 flex-1"><span className="block text-xs text-gray-400">{label}</span><strong className="mt-1 block truncate font-heading text-lg">{value??"—"}</strong></span><FaArrowRight className="shrink-0 text-brand-light"/></Link>)}
-                    </section>
-                    {activity.matches?.length>0 && <section className="ll-surface rounded-3xl p-5 sm:p-7"><div className="flex items-center justify-between gap-3"><div><h2 className="font-heading text-xl font-bold">Your connections</h2><p className="mt-1 text-sm text-gray-400">Keep the conversation going.</p></div><Link to="/matches" className="text-sm font-semibold text-brand-light">View all</Link></div><div className="mt-5 flex gap-4 overflow-x-auto pb-2">{activity.matches.slice(0,6).map(({matchId,member})=><Link key={matchId} to={`/messages?match=${encodeURIComponent(matchId)}`} className="w-24 shrink-0 text-center"><span className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-brand/40 bg-brand/10">{member?.primaryPhoto?<img src={member.primaryPhoto} alt="" loading="lazy" className="h-full w-full object-cover"/>:<FaUserCircle className="text-3xl text-brand-light"/>}</span><span className="mt-2 block truncate text-xs font-semibold">{member?.displayName||"Member"}</span></Link>)}</div></section>}
-                    {/* OVERVIEW CARDS */}
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        <div className="ll-surface rounded-2xl p-6">
-                            <FaUserCircle className="mb-5 text-2xl text-brand" />
-                            <p className="text-sm text-gray-400">Your Profile</p>
-                            <h3 className="mt-2 font-heading text-2xl font-bold">
-                                {loadingProfile ? "..." : `${completion}%`}
-                            </h3>
-                            <p className="mt-2 text-xs text-gray-500">
-                                Profile completion
-                            </p>
-                        </div>
-
-                        <div className="ll-surface rounded-2xl p-6">
-                            <FaCamera className="mb-5 text-2xl text-brand" />
-                            <p className="text-sm text-gray-400">Photos</p>
-                            <h3 className="mt-2 font-heading text-2xl font-bold">
-                                {loadingProfile ? "..." : photos.length}
-                                <span className="text-sm font-normal text-gray-500"> / 6</span>
-                            </h3>
-                            <p className="mt-2 text-xs text-gray-500">
-                                Uploaded profile photos
-                            </p>
-                        </div>
-
-                        <div className="ll-surface rounded-2xl p-6">
-                            <FaCrown className="mb-5 text-2xl text-yellow-400" />
-                            <p className="text-sm text-gray-400">Membership</p>
-                            <h3 className="mt-2 font-heading text-2xl font-bold capitalize">
-                                {membership}
-                            </h3>
-                            <p className="mt-2 text-xs text-gray-500">
-                                Current account plan
-                            </p>
-                        </div>
-
-                        <div className="ll-surface rounded-2xl p-6">
-                            <FaShieldAlt className="mb-5 text-2xl text-emerald-400" />
-                            <p className="text-sm text-gray-400">Profile Review</p>
-                            <h3 className="mt-2 font-heading text-lg font-bold capitalize">
-                                {loadingProfile
-                                    ? "Checking..."
-                                    : profile?.moderationStatus || "Pending"}
-                            </h3>
-                            <p className="mt-2 text-xs text-gray-500">
-                                Moderation status
-                            </p>
-                        </div>
-                    </section>
-
-                    {/* PROFILE AND COMPLETION */}
-                    <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-                        <div className="ll-surface rounded-2xl p-6 sm:p-8">
-                            <div className="mb-7 flex items-center justify-between">
-                                <h2 className="font-heading text-xl font-bold">
-                                    Your Profile
-                                </h2>
-                                <FaUserCircle className="text-2xl text-brand" />
-                            </div>
-
-                            <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-                                <div className="flex h-30 w-30 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-brand/20 bg-brand/10">
-                                    {mainPhoto ? (
-                                        <img
-                                            src={mainPhoto.url}
-                                            alt="Main profile picture"
-                                            className="h-full w-full object-cover"
-                                        />
-                                    ) : (
-                                        <FaUserCircle className="text-6xl text-brand/50" />
-                                    )}
-                                </div>
-
-                                <div className="min-w-0 flex-1 space-y-3">
-                                    <h3 className="font-heading text-2xl font-bold">
-                                        {name}
-                                    </h3>
-
-                                    {location && (
-                                        <p className="flex items-center gap-2 text-sm text-gray-400">
-                                            <FaMapMarkerAlt className="text-brand" />
-                                            {location}
-                                        </p>
-                                    )}
-
-                                    {profile?.occupation && (
-                                        <p className="flex items-center gap-2 text-sm text-gray-400">
-                                            <FaBriefcase className="text-brand" />
-                                            {profile.occupation}
-                                        </p>
-                                    )}
-
-                                    <p className="text-sm leading-7 text-gray-400">
-                                        {profile?.bio ||
-                                            "Your biography will appear here once you complete your profile."}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {profile?.interests?.length > 0 && (
-                                <div className="mt-7 flex flex-wrap gap-2">
-                                    {profile.interests.map((interest) => (
-                                        <span
-                                            key={interest}
-                                            className="rounded-full border border-brand/20 bg-brand/10 px-3 py-1.5 text-xs text-brand-light"
-                                        >
-                                            {interest}
-                                        </span>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="ll-surface rounded-2xl p-6 sm:p-8">
-                            <div className="mb-6 flex items-center gap-3">
-                                <FaStar className="text-brand" />
-                                <h2 className="font-heading text-xl font-bold">
-                                    Profile Progress
-                                </h2>
-                            </div>
-
-                            <div className="mb-3 flex items-center justify-between">
-                                <span className="text-sm text-gray-400">
-                                    Completion
-                                </span>
-                                <span className="font-heading text-2xl font-bold text-brand-light">
-                                    {completion}%
-                                </span>
-                            </div>
-
-                            <div className="h-3 overflow-hidden rounded-full bg-white/10">
-                                <div
-                                    className="h-full rounded-full bg-gradient-to-r from-brand to-brand-light transition-all duration-500"
-                                    style={{ width: `${completion}%` }}
-                                />
-                            </div>
-
-                            <div className="mt-6 flex items-start gap-3 rounded-xl bg-white/[0.035] p-4">
-                                {profile?.onboarding?.completed ? (
-                                    <FaCheckCircle className="mt-1 shrink-0 text-emerald-400" />
-                                ) : (
-                                    <FaExclamationTriangle className="mt-1 shrink-0 text-yellow-400" />
-                                )}
-
-                                <p className="text-xs leading-6 text-gray-400">
-                                    {profile?.onboarding?.completed
-                                        ? "Your onboarding is complete. Profile visibility remains subject to moderation."
-                                        : "Finish the onboarding steps to complete your dating profile."}
-                                </p>
-                            </div>
-                        </div>
-                    </section>
-
-                    {/* UPCOMING MEMBER FEATURES */}
-                    <section>
-                        <div className="mb-6">
-                            <h2 className="font-heading text-2xl font-bold">
-                                Your Dating Experience
-                            </h2>
-                            <p className="mt-2 text-sm text-gray-400">
-                                Explore your connections and start conversations. Membership and verification rules still apply.
-                            </p>
-                        </div>
-
-                        <div className="grid gap-5 md:grid-cols-3">
-                            {features.map((feature) => {
-                                const Icon = feature.icon;
-
-                                return (
-                                    <div
-                                        key={feature.title}
-                                        className="ll-surface ll-lift rounded-2xl p-6"
-                                    >
-                                        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand">
-                                            <Icon size={23} />
-                                        </div>
-
-                                        <h3 className="font-heading text-lg font-bold">
-                                            {feature.title}
-                                        </h3>
-
-                                        <p className="mt-3 min-h-14 text-sm leading-7 text-gray-400">
-                                            {feature.description}
-                                        </p>
-
-                                        <Link to={feature.path} className="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-sm font-semibold text-brand-light">Open {feature.title}<FaArrowRight /></Link>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </section>
-
-                    {/* PREMIUM */}
-                    <section className="rounded-3xl border border-yellow-500/20 bg-gradient-to-r from-[#39231d] to-[#25182e] p-7 sm:p-9">
-                        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                            <div>
-                                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-yellow-400">
-                                    <FaCrown />
-                                    LastLink Premium
-                                </span>
-
-                                <h2 className="mt-4 font-heading text-2xl font-bold">
-                                    Unlock More Connections
-                                </h2>
-
-                                <p className="mt-3 max-w-xl text-sm leading-7 text-gray-400">
-                                    Unlimited likes, advanced filters,
-                                    enhanced messaging and premium profile
-                                    features are available on eligible plans.
-                                </p>
-                            </div>
-
-                            <Link to="/premium" className="inline-flex shrink-0 items-center justify-center gap-2 ll-primary rounded-xl px-6 py-3.5 text-sm font-semibold text-white"><FaCrown/> View memberships</Link>
-                        </div>
-                    </section>
-
-                    <footer className="border-t border-dark-border py-7 text-center text-xs text-gray-500">
-                        © {new Date().getFullYear()} LastLink.
-                        All rights reserved.
-                    </footer>
-                </main>
-            </div>
-        </div>
-    );
+const initial={profile:null,membership:null,matches:null,conversations:null,quota:null};
+export default function Dashboard(){
+ const {user}=useAuth();
+ const [data,setData]=useState(initial),[loading,setLoading]=useState(true),[failed,setFailed]=useState([]);
+ const [revision,setRevision]=useState(0);
+ const refresh=useCallback(()=>setRevision(v=>v+1),[]);
+ useEffect(()=>{
+  let active=true;setLoading(true);setFailed([]);
+  const requests=[["profile",profileAPI.getMe(),"profile"],["membership",subscriptionAPI.getMe(),"membership"],["matches",discoverAPI.getMatches(),"matches"],["conversations",messageAPI.getConversations(),"conversations"],["quota",discoverAPI.getLikeQuota(),"quota"]];
+  Promise.allSettled(requests.map(item=>item[1])).then(results=>{
+   if(!active)return;
+   const next={...initial},errors=[];
+   results.forEach((result,i)=>{const [key,,field]=requests[i];if(result.status==="fulfilled")next[key]=result.value.data[field]??null;else errors.push(key);});
+   setData(next);setFailed(errors);setLoading(false);
+  });
+  return()=>{active=false;};
+ },[revision,user?.id]);
+ const {profile,membership,matches,conversations,quota}=data;
+ const name=profile?.displayName||user?.name||"Member";
+ const first=name.trim().split(/\s+/)[0]||"Member";
+ const hour=new Date().getHours();
+ const greeting=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
+ const photos=profile?.photos||[],primary=photos.find(p=>p.isPrimary)||photos[0];
+ const completion=profile?Math.max(0,Math.min(100,Number(profile.completionPercentage)||0)):null;
+ const unread=conversations===null?null:conversations.reduce((sum,c)=>sum+Number(c.unreadCount||0),0);
+ const moderation=profile?.moderationStatus;
+ const location=[profile?.location?.city,profile?.location?.country].filter(Boolean).join(", ");
+ return <main className="ll-dashboard mx-auto max-w-[1440px] space-y-6 px-4 py-5 sm:px-7 xl:px-10">
+ <div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold uppercase tracking-[.18em] text-brand-light">Your connection space</p><button type="button" onClick={refresh} disabled={loading} aria-label="Refresh dashboard" className="rounded-xl border border-white/10 p-3 text-gray-300 disabled:opacity-40"><FaRedoAlt className={loading?"animate-spin":""}/></button></div>
+ <section className="ll-hero ll-dashboard-hero rounded-3xl p-6 sm:p-9"><div className="relative z-10 max-w-xl"><span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-light"><FaHeart/> Make meaningful connections</span><h1 className="mt-4 font-heading text-3xl font-extrabold leading-tight sm:text-5xl">{greeting}, <span className="text-brand-light">{first}.</span></h1><p className="mt-4 max-w-md text-sm leading-7 text-gray-300">Make a new connection, discover shared interests, or pick up a conversation where you left off.</p><div className="mt-6 flex flex-wrap gap-3"><Link to="/discover" className="ll-primary inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold"><FaCompass/> Discover people <FaArrowRight size={11}/></Link><Link to="/messages" className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3.5 text-sm font-semibold"><FaComments/> Messages</Link></div></div><div aria-hidden="true" className="ll-dashboard-orbit"><FaHeart/></div></section>
+ {failed.length>0&&<div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-dark-card p-4 text-sm text-gray-300"><span>Some account information is unavailable or restricted. Other features remain accessible.</span><button type="button" onClick={refresh} disabled={loading} className="font-semibold text-brand-light">Retry</button></div>}
+ <section aria-label="Account overview" className="grid grid-cols-2 gap-3 xl:grid-cols-4"><Stat icon={FaHeart} label="Your matches" value={matches?.length} to="/matches" loading={loading}/><Stat icon={FaComments} label="Unread messages" value={unread} to="/messages" loading={loading}/><Stat icon={FaRegHeart} label="Likes remaining today" value={quota?.unlimited?"Unlimited":quota?.remaining} to="/discover" loading={loading}/><Stat icon={FaCrown} label="Membership" value={membership?.planName} to="/premium" loading={loading}/></section>
+ <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+ <div className="min-w-0 space-y-6">
+ <section className="ll-surface rounded-3xl p-5 sm:p-6"><SectionHeading title="Your connections" description="Start something meaningful." to="/matches"/>{loading?<p role="status" className="py-5 text-sm text-gray-400">Loading connections…</p>:matches===null?<p className="py-4 text-sm text-gray-400">Connections unavailable.</p>:matches.length===0?<div className="ll-dashboard-empty"><FaHeart className="text-3xl text-brand/70"/><h3 className="font-heading font-bold">Your next connection starts here</h3><p className="text-sm text-gray-400">Send a like to someone you are interested in.</p><Link to="/discover" className="font-semibold text-brand-light">Explore profiles <FaArrowRight className="ml-1 inline text-xs"/></Link></div>:<div className="flex gap-4 overflow-x-auto pb-2">{matches.slice(0,8).map(({matchId,member})=><Link key={matchId} to={"/messages?match="+encodeURIComponent(matchId)} className="w-20 shrink-0 text-center"><Avatar src={member?.primaryPhoto} size="mx-auto h-16 w-16"/><span className="mt-2 block truncate text-xs font-semibold">{member?.displayName||"Member"}</span></Link>)}</div>}</section>
+ <section className="ll-surface rounded-3xl p-5 sm:p-6"><SectionHeading title="Recent conversations" description="Keep the conversation going." to="/messages"/>{loading?<p role="status" className="py-4 text-sm text-gray-400">Loading conversations…</p>:conversations===null?<p className="text-sm text-gray-400">Messages are unavailable for your current account access.</p>:conversations.length===0?<div className="ll-dashboard-empty"><FaComments className="text-3xl text-brand/70"/><p className="text-sm text-gray-400">Your mutual matches will appear here.</p><Link to="/matches" className="text-sm font-semibold text-brand-light">View matches</Link></div>:<div className="divide-y divide-white/10">{conversations.slice(0,4).map(c=><Link key={c.matchId} to={"/messages?match="+encodeURIComponent(c.matchId)} className="flex items-center gap-3 py-4"><Avatar src={c.member?.primaryPhoto} size="h-12 w-12"/><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{c.member?.displayName||"Member"}</strong><span className="mt-1 block truncate text-xs text-gray-400">{c.lastMessage?.body||"Open conversation"}</span></span>{c.unreadCount>0?<span className="rounded-full bg-brand-dark px-2 py-1 text-xs font-bold">{c.unreadCount}</span>:<FaArrowRight className="text-xs text-gray-500"/>}</Link>)}</div>}</section>
+ <section><SectionHeading title="Explore LastLink"/><div className="grid gap-3 sm:grid-cols-2">{shortcuts.map(([Icon,title,description,to])=><Link key={to} to={to} className="ll-surface ll-lift flex items-center gap-3 rounded-2xl p-4"><span className="ll-dashboard-icon"><Icon/></span><span className="min-w-0 flex-1"><strong className="block text-sm">{title}</strong><span className="mt-1 block text-xs text-gray-400">{description}</span></span><FaArrowRight className="text-xs text-brand-light"/></Link>)}</div></section>
+ </div>
+ <div className="min-w-0 space-y-6">
+ <section className="ll-surface rounded-3xl p-5 sm:p-6"><SectionHeading title="Your profile" to="/profile" label="Edit"/><div className="flex items-center gap-4"><Avatar src={primary?.url} name={name} size="h-20 w-20"/><div className="min-w-0"><h3 className="truncate font-heading text-xl font-bold">{name}</h3>{location&&<p className="mt-1 flex items-center gap-1 text-xs text-gray-400"><FaMapMarkerAlt/>{location}</p>}<p className="mt-2 text-xs text-gray-400">{photos.length} profile photos</p></div></div><div className="mt-6 flex justify-between text-sm"><span className="text-gray-300">Profile completion</span><strong className="text-brand-light">{completion===null?"—":completion+"%"}</strong></div>{completion!==null&&<div role="progressbar" aria-label="Profile completion" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100} className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-brand to-brand-light" style={{width:completion+"%"}}/></div>}<div className="mt-5 space-y-3 text-sm"><div className="flex items-center justify-between gap-2"><span className="text-gray-400">Profile review</span><span className="capitalize">{moderation||"Unavailable"}</span></div><div className="flex items-center justify-between gap-2"><span className="text-gray-400">Email address</span>{user?.emailVerified?<span className="flex items-center gap-1 text-emerald-300"><FaCheckCircle/> Verified</span>:<span className="text-gray-300">Not verified</span>}</div><Link to="/verify" className="flex items-center justify-between text-brand-light"><span className="flex items-center gap-2"><FaShieldAlt/> Identity verification</span><FaArrowRight size={11}/></Link></div></section>
+ <section className={"ll-plan rounded-3xl border border-brand/25 p-6 "+(membership?.plan==="vip"?"ll-plan-vip":"ll-plan-plus")}><FaCrown className="mb-4 text-2xl text-yellow-300"/><p className="text-xs font-semibold uppercase tracking-widest text-brand-light">Your membership</p><h2 className="mt-2 font-heading text-2xl font-bold">{membership?.planName||"Membership"}</h2><p className="mt-2 text-sm text-gray-300">{membership?.isTrial?"Your Plus trial is active.":membership?.isPremium?"Enjoy your active membership benefits.":membership?"Discover what premium membership can unlock.":"View available membership options."}</p>{membership&&<div className="mt-4 space-y-2 text-sm">{[[membership.features?.dailyLikes===null,"Unlimited likes"],[membership.features?.advancedFilters,"Advanced discovery filters"],[membership.features?.messaging,"Messaging access"],[membership.features?.seeLikes,"See who likes you"]].filter(([enabled])=>enabled).map(([,label])=><p key={label} className="flex items-center gap-2 text-gray-300"><FaCheckCircle className="text-brand-light"/>{label}</p>)}</div>}<Link to={membership?.isPremium&&!membership?.isTrial?"/billing":"/premium"} className="ll-primary mt-6 flex items-center justify-center gap-2 rounded-xl p-3.5 text-sm font-semibold">{membership?.isPremium&&!membership?.isTrial?"Manage membership":membership?.isTrial?"View membership":membership?.trialAvailable?"Explore free trial":"Explore premium"}<FaArrowRight size={11}/></Link></section>
+ </div></div>
+ <footer className="py-5 text-center text-xs text-gray-500">© {new Date().getFullYear()} LastLink · Meaningful connections</footer>
+ </main>;
 }
