@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Build files
+dist/
+build/
+.next/
+
+# Logs
+*.log
+logs/
+
+# Cache
+.cache/
+.vite/
+
+# User uploads
+uploads/
+
+# Private keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor files
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+Thumbs.db

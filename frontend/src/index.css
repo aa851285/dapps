@@ -1,0 +1,48 @@
+
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap");
+
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #ec477b;
+  --color-brand-dark: #c72b61;
+  --color-brand-light: #ff86aa;
+
+  --color-dark: #110d18;
+  --color-dark-card: #1e1728;
+  --color-dark-border: #382b43;
+
+  --font-sans: "DM Sans", sans-serif;
+  --font-heading: "Outfit", sans-serif;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--color-dark);
+    color: white;
+    font-family: var(--font-sans);
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+
+
+/* LastLink messaging interface */
+
+@layer utilities {
+  .chat-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #50314f #17111f;
+  }
+}
+
+textarea {
+  scrollbar-width: thin;
+  scrollbar-color: #50314f transparent;
+}
+

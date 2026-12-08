@@ -1,0 +1,913 @@
+
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
+import {
+  FaHeart,
+  FaUsers,
+  FaUserCheck,
+  FaUserClock,
+  FaCrown,
+  FaSignOutAlt,
+  FaBars,
+  FaTimes,
+  FaCheck,
+  FaBan,
+  FaSearch,
+  FaSpinner,
+  FaSyncAlt,
+  FaShieldAlt,
+  FaHome,
+  FaImages,
+  FaEye,
+  FaArrowLeft,
+  FaComments,
+  FaExclamationTriangle,
+} from "react-icons/fa";
+
+import api from "../../api/axios";
+import { useAuth } from "../../context/AuthContext";
+
+const navigation = [
+  { id: "overview", title: "Overview", icon: FaHome },
+  { id: "pending", title: "Profile Reviews", icon: FaUserClock },
+  { id: "members", title: "Members", icon: FaUsers },
+];
+
+const cardStyle =
+  "rounded-2xl border border-white/10 bg-[#211a2c] p-6";
+
+function Avatar({ member, size = "normal" }) {
+  const image = member?.profile?.primaryPhoto;
+
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand/15 ${
+        size === "large" ? "h-20 w-20" : "h-11 w-11"
+      }`}
+    >
+      {image ? (
+        <img
+          src={image}
+          alt={member?.name || "Member"}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <FaUsers className="text-xl text-brand-light" />
+      )}
+    </div>
+  );
+}
+
+function StatCard({ title, value, icon: Icon }) {
+  return (
+    <div className={cardStyle}>
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand">
+        <Icon size={21} />
+      </div>
+
+      <p className="text-sm text-gray-400">{title}</p>
+
+      <h3 className="mt-2 font-heading text-3xl font-bold">
+        {value ?? "—"}
+      </h3>
+    </div>
+  );
+}
+
+export default function AdminDashboard() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState("overview");
+  const [mobileMenu, setMobileMenu] = useState(false);
+
+  const [stats, setStats] = useState(null);
+  const [pending, setPending] = useState([]);
+  const [members, setMembers] = useState([]);
+
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [memberPage, setMemberPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [memberStatus, setMemberStatus] = useState("all");
+
+  const [selectedMember, setSelectedMember] = useState(null);
+  const [reviewReason, setReviewReason] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [busyId, setBusyId] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const [statsResult, pendingResult] = await Promise.all([
+        api.get("/admin/stats"),
+        api.get("/admin/profiles/pending"),
+      ]);
+
+      setStats(statsResult.data.stats);
+      setPending(pendingResult.data.members || []);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Unable to load administrator data."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadMembers = useCallback(async () => {
+    setMembersLoading(true);
+
+    try {
+      const { data } = await api.get("/admin/members", {
+        params: {
+          page: memberPage,
+          search: debouncedSearch,
+          status: memberStatus,
+        },
+      });
+
+      setMembers(data.members || []);
+      setPages(Math.max(1, data.pagination?.pages || 1));
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Unable to load members."
+      );
+    } finally {
+      setMembersLoading(false);
+    }
+  }, [memberPage, debouncedSearch, memberStatus]);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setMemberPage(1);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    if (activeTab === "members") {
+      loadMembers();
+    }
+  }, [activeTab, loadMembers]);
+
+  const refreshAll = async () => {
+    await loadOverview();
+    if (activeTab === "members") await loadMembers();
+  };
+
+  const review = async (member, decision) => {
+    if (busyId) return;
+
+    if (decision === "reject" && !reviewReason.trim()) {
+      setError("Enter a rejection reason first.");
+      return;
+    }
+
+    if (
+      !window.confirm(
+        `${decision === "approve" ? "Approve" : "Reject"} ${
+          member.profile.displayName || member.name
+        }?`
+      )
+    ) {
+      return;
+    }
+
+    setBusyId(member.id);
+    setError("");
+    setNotice("");
+
+    try {
+      const { data } = await api.patch(
+        `/admin/profiles/${member.profile.id}/review`,
+        {
+          decision,
+          reason: reviewReason.trim(),
+        }
+      );
+
+      setNotice(data.message);
+      setSelectedMember(null);
+      setReviewReason("");
+      await loadOverview();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Unable to review the profile."
+      );
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const changeStatus = async (member) => {
+    if (busyId) return;
+
+    const nextStatus = !member.isActive;
+
+    let reason = "";
+
+    if (!nextStatus) {
+      const entered = window.prompt(
+        `Reason for suspending ${member.name}:`
+      );
+
+      if (entered === null) return;
+      reason = entered.trim();
+
+      if (!reason) {
+        setError("Suspension reason is required.");
+        return;
+      }
+    }
+
+    if (
+      !window.confirm(
+        `${nextStatus ? "Activate" : "Suspend"} ${
+          member.name
+        }?`
+      )
+    ) {
+      return;
+    }
+
+    setBusyId(member.id);
+    setError("");
+    setNotice("");
+
+    try {
+      const { data } = await api.patch(
+        `/admin/members/${member.id}/status`,
+        {
+          isActive: nextStatus,
+          reason,
+        }
+      );
+
+      setNotice(data.message);
+      await Promise.all([loadMembers(), loadOverview()]);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Unable to update the account."
+      );
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate("/signin", { replace: true });
+    } catch {
+      setError("Unable to sign out.");
+    }
+  };
+
+  const switchTab = (id) => {
+    setActiveTab(id);
+    setMobileMenu(false);
+    setError("");
+    setNotice("");
+  };
+
+  return (
+    <div className="min-h-screen bg-dark text-white">
+
+      {/* MOBILE HEADER */}
+      <header className="flex h-18 items-center justify-between border-b border-white/10 bg-[#17111f] px-5 lg:hidden">
+        <span className="flex items-center gap-2 font-heading text-xl font-bold">
+          <FaHeart className="text-brand" />
+          LastLink Admin
+        </span>
+
+        <button
+          type="button"
+          onClick={() => setMobileMenu(true)}
+          aria-label="Open admin menu"
+        >
+          <FaBars size={22} />
+        </button>
+      </header>
+
+      {mobileMenu && (
+        <button
+          type="button"
+          aria-label="Close admin menu"
+          className="fixed inset-0 z-40 bg-black/70 lg:hidden"
+          onClick={() => setMobileMenu(false)}
+        />
+      )}
+
+      {/* SIDEBAR */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-70 flex-col border-r border-white/10 bg-[#17111f] transition-transform lg:translate-x-0 ${
+          mobileMenu
+            ? "translate-x-0"
+            : "-translate-x-full"
+        }`}
+      >
+        <div className="flex h-22 items-center justify-between border-b border-white/10 px-6">
+          <div className="flex items-center gap-3">
+            <FaHeart className="text-2xl text-brand" />
+
+            <div>
+              <h1 className="font-heading text-xl font-extrabold">
+                Last<span className="text-brand">Link</span>
+              </h1>
+              <p className="text-[10px] uppercase tracking-widest text-gray-500">
+                Administration
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenu(false)}
+            className="lg:hidden"
+            aria-label="Close menu"
+          >
+            <FaTimes />
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-2 px-4 py-7">
+          <p className="mb-5 px-4 text-[11px] font-bold uppercase tracking-widest text-gray-600">
+            Management
+          </p>
+
+          {navigation.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => switchTab(item.id)}
+                className={`flex w-full items-center gap-4 rounded-xl px-4 py-3.5 text-left text-sm font-semibold transition ${
+                  active
+                    ? "bg-brand/15 text-brand-light"
+                    : "text-gray-400 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                <Icon size={17} />
+                {item.title}
+
+                {item.id === "pending" && pending.length > 0 && (
+                  <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-[10px] text-white">
+                    {pending.length}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
+          <Link
+            to="/dashboard"
+            className="mt-8 flex items-center gap-4 rounded-xl px-4 py-3.5 text-sm text-gray-500 hover:bg-white/5"
+          >
+            <FaArrowLeft />
+            Member Website
+          </Link>
+        </nav>
+
+        <div className="border-t border-white/10 p-5">
+          <div className="mb-4 rounded-xl bg-white/5 p-4">
+            <p className="truncate text-sm font-semibold">
+              {user?.name}
+            </p>
+            <p className="mt-1 truncate text-xs text-gray-500">
+              {user?.email}
+            </p>
+            <span className="mt-3 inline-flex items-center gap-2 text-xs text-brand-light">
+              <FaShieldAlt />
+              Administrator
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-gray-400 hover:bg-red-500/10 hover:text-red-300"
+          >
+            <FaSignOutAlt />
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT */}
+      <div className="lg:ml-70">
+        <div className="border-b border-white/10 px-5 py-6 sm:px-8 xl:px-12">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-heading text-2xl font-bold">
+                {navigation.find((n) => n.id === activeTab)?.title}
+              </h2>
+              <p className="mt-2 text-sm text-gray-500">
+                LastLink Management Portal
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={loading}
+              onClick={refreshAll}
+              className="flex items-center gap-2 rounded-xl border border-white/10 px-5 py-3 text-sm text-gray-300 hover:border-brand/40 disabled:opacity-50"
+            >
+              <FaSyncAlt className={loading ? "animate-spin" : ""} />
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <main className="mx-auto max-w-7xl space-y-7 px-5 py-8 sm:px-8 xl:px-12">
+
+          {error && (
+            <div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-300">
+              <FaExclamationTriangle className="mr-2 inline" />
+              {error}
+            </div>
+          )}
+
+          {notice && (
+            <div role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+              <FaCheck className="mr-2 inline" />
+              {notice}
+            </div>
+          )}
+
+          {/* OVERVIEW */}
+          {activeTab === "overview" && (
+            <>
+              <section className="rounded-3xl border border-brand/20 bg-gradient-to-r from-[#4a243b] to-[#20182f] p-7 sm:p-9">
+                <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-light">
+                  <FaShieldAlt />
+                  Administration Center
+                </span>
+
+                <h2 className="mt-4 font-heading text-3xl font-bold">
+                  Welcome back, {user?.name?.split(" ")[0]}!
+                </h2>
+
+                <p className="mt-3 max-w-xl text-sm leading-7 text-gray-300">
+                  Monitor member activity, review new
+                  profiles and manage the LastLink community.
+                </p>
+              </section>
+
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                  title="Total Members"
+                  value={stats?.totalUsers}
+                  icon={FaUsers}
+                />
+                <StatCard
+                  title="Active Members"
+                  value={stats?.activeUsers}
+                  icon={FaUserCheck}
+                />
+                <StatCard
+                  title="Pending Reviews"
+                  value={stats?.pendingProfiles}
+                  icon={FaUserClock}
+                />
+                <StatCard
+                  title="Active Matches"
+                  value={stats?.totalMatches}
+                  icon={FaHeart}
+                />
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <section className={cardStyle}>
+                  <h3 className="font-heading text-xl font-bold">
+                    Profile Moderation
+                  </h3>
+
+                  <p className="mt-2 text-sm text-gray-400">
+                    Manage pending profile approvals.
+                  </p>
+
+                  <div className="mt-6 flex items-center justify-between rounded-xl bg-white/5 p-5">
+                    <span className="text-sm">Pending approval</span>
+                    <strong className="text-2xl text-brand-light">
+                      {stats?.pendingProfiles ?? "—"}
+                    </strong>
+                  </div>
+
+                  <button
+                    onClick={() => switchTab("pending")}
+                    className="mt-5 w-full rounded-xl bg-brand px-5 py-3.5 text-sm font-semibold hover:bg-brand-dark"
+                  >
+                    Review Profiles
+                  </button>
+                </section>
+
+                <section className={cardStyle}>
+                  <h3 className="font-heading text-xl font-bold">
+                    Membership Distribution
+                  </h3>
+
+                  <div className="mt-6 space-y-4">
+                    {["free", "plus", "vip"].map((plan) => (
+                      <div
+                        key={plan}
+                        className="flex items-center justify-between rounded-xl bg-white/5 px-5 py-4"
+                      >
+                        <span className="flex items-center gap-3 text-sm capitalize">
+                          <FaCrown className="text-brand" />
+                          {plan} Members
+                        </span>
+                        <strong>
+                          {stats?.memberships?.[plan] ?? "—"}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="mt-5 text-xs leading-6 text-gray-500">
+                    Subscription payments and revenue reporting
+                    will be integrated in a later phase.
+                  </p>
+                </section>
+              </div>
+            </>
+          )}
+
+          {/* PROFILE REVIEWS */}
+          {activeTab === "pending" && (
+            <section className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-heading text-2xl font-bold">
+                    Pending Profile Reviews
+                  </h3>
+                  <p className="mt-2 text-sm text-gray-400">
+                    Review each profile before making it discoverable.
+                  </p>
+                </div>
+
+                <span className="rounded-full border border-brand/20 bg-brand/10 px-4 py-2 text-sm text-brand-light">
+                  {pending.length} in current review queue
+                </span>
+              </div>
+
+              {loading ? (
+                <p className="py-12 text-center text-gray-400">
+                  <FaSpinner className="mr-3 inline animate-spin" />
+                  Loading reviews...
+                </p>
+              ) : pending.length === 0 ? (
+                <div className={`${cardStyle} py-16 text-center`}>
+                  <FaUserCheck className="mx-auto text-4xl text-emerald-400" />
+                  <h3 className="mt-5 font-heading text-xl font-bold">
+                    All caught up!
+                  </h3>
+                  <p className="mt-3 text-sm text-gray-400">
+                    There are no pending completed profiles.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-5 lg:grid-cols-2">
+                  {pending.map((member) => (
+                    <article key={member.id} className={cardStyle}>
+                      <div className="flex items-start gap-4">
+                        <Avatar member={member} size="large" />
+
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-heading text-lg font-bold">
+                            {member.profile?.displayName || member.name}
+                          </h4>
+
+                          <p className="mt-1 truncate text-xs text-gray-400">
+                            {member.email}
+                          </p>
+
+                          <p className="mt-2 text-xs text-brand-light">
+                            {member.profile?.completionPercentage}% complete
+                          </p>
+                        </div>
+
+                        <span className="rounded-full bg-yellow-500/10 px-3 py-1.5 text-[11px] text-yellow-300">
+                          Pending
+                        </span>
+                      </div>
+
+                      <p className="mt-5 line-clamp-3 text-sm leading-7 text-gray-400">
+                        {member.profile?.bio || "No bio provided."}
+                      </p>
+
+                      <div className="mt-5 flex flex-wrap gap-2">
+                        {member.profile?.photos?.slice(0, 4).map((photo) => (
+                          <img
+                            key={photo.id}
+                            src={photo.url}
+                            alt="Submitted profile"
+                            className="h-20 w-17 rounded-lg object-cover"
+                          />
+                        ))}
+                      </div>
+
+                      <div className="mt-6 grid grid-cols-3 gap-2">
+                        <button
+                          onClick={() => {
+                            setSelectedMember(member);
+                            setReviewReason("");
+                          }}
+                          className="flex items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-3 text-xs hover:bg-white/5"
+                        >
+                          <FaEye />
+                          Review
+                        </button>
+
+                        <button
+                          disabled={Boolean(busyId)}
+                          onClick={() => review(member, "approve")}
+                          className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-3 text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          <FaCheck />
+                          Approve
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setSelectedMember(member);
+                            setReviewReason("");
+                          }}
+                          className="flex items-center justify-center gap-2 rounded-xl border border-red-500/30 px-3 py-3 text-xs text-red-300 hover:bg-red-500/10"
+                        >
+                          <FaBan />
+                          Reject
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* MEMBER MANAGEMENT */}
+          {activeTab === "members" && (
+            <section className={cardStyle}>
+              <div className="mb-6 flex flex-col gap-4 sm:flex-row">
+                <div className="relative flex-1">
+                  <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search name or email..."
+                    className="w-full rounded-xl border border-white/10 bg-[#15101d] py-3.5 pl-11 pr-4 text-sm outline-none focus:border-brand"
+                  />
+                </div>
+
+                <select
+                  value={memberStatus}
+                  onChange={(e) => {
+                    setMemberStatus(e.target.value);
+                    setMemberPage(1);
+                  }}
+                  className="rounded-xl border border-white/10 bg-[#15101d] px-4 py-3 text-sm"
+                >
+                  <option value="all">All Members</option>
+                  <option value="active">Active</option>
+                  <option value="suspended">Suspended</option>
+                </select>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left">
+                  <thead>
+                    <tr className="border-b border-white/10 text-xs text-gray-500">
+                      <th className="pb-4 font-semibold">Member</th>
+                      <th className="pb-4 font-semibold">Plan</th>
+                      <th className="pb-4 font-semibold">Profile</th>
+                      <th className="pb-4 font-semibold">Account</th>
+                      <th className="pb-4 text-right font-semibold">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {members.map((member) => (
+                      <tr
+                        key={member.id}
+                        className="border-b border-white/[0.065]"
+                      >
+                        <td className="py-4">
+                          <div className="flex items-center gap-3">
+                            <Avatar member={member} />
+                            <div>
+                              <p className="text-sm font-semibold">
+                                {member.name}
+                              </p>
+                              <p className="mt-1 text-xs text-gray-500">
+                                {member.email}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="py-4 text-sm capitalize">
+                          {member.membership?.plan || "free"}
+                        </td>
+
+                        <td className="py-4 text-xs capitalize text-gray-400">
+                          {member.profile?.moderationStatus || "No profile"}
+                        </td>
+
+                        <td className="py-4">
+                          <span
+                            className={`rounded-full px-3 py-1.5 text-[11px] ${
+                              member.isActive
+                                ? "bg-emerald-500/10 text-emerald-300"
+                                : "bg-red-500/10 text-red-300"
+                            }`}
+                          >
+                            {member.isActive ? "Active" : "Suspended"}
+                          </span>
+                        </td>
+
+                        <td className="py-4 text-right">
+                          <button
+                            disabled={Boolean(busyId) || membersLoading}
+                            onClick={() => changeStatus(member)}
+                            className={`rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50 ${
+                              member.isActive
+                                ? "border-red-500/30 text-red-300"
+                                : "border-emerald-500/30 text-emerald-300"
+                            }`}
+                          >
+                            {busyId === member.id
+                              ? "Updating..."
+                              : member.isActive
+                              ? "Suspend"
+                              : "Activate"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                {!membersLoading && members.length === 0 && (
+                  <p className="py-12 text-center text-sm text-gray-400">
+                    No matching members found.
+                  </p>
+                )}
+
+                {membersLoading && (
+                  <p className="py-5 text-center text-sm text-gray-400">
+                    Loading members...
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-6 flex items-center justify-between gap-3">
+                <button
+                  disabled={memberPage === 1 || membersLoading}
+                  onClick={() => setMemberPage((p) => p - 1)}
+                  className="rounded-lg border border-white/10 px-4 py-2 text-sm disabled:opacity-30"
+                >
+                  Previous
+                </button>
+
+                <span className="text-xs text-gray-400">
+                  Page {memberPage} of {pages}
+                </span>
+
+                <button
+                  disabled={memberPage >= pages || membersLoading}
+                  onClick={() => setMemberPage((p) => p + 1)}
+                  className="rounded-lg border border-white/10 px-4 py-2 text-sm disabled:opacity-30"
+                >
+                  Next
+                </button>
+              </div>
+            </section>
+          )}
+        </main>
+      </div>
+
+      {/* PROFILE REVIEW MODAL */}
+      {selectedMember && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Review member profile"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4"
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/10 bg-[#211a2c] p-6 sm:p-8">
+            <div className="mb-6 flex items-center justify-between gap-4">
+              <h2 className="font-heading text-2xl font-bold">
+                Profile Review
+              </h2>
+
+              <button
+                onClick={() => setSelectedMember(null)}
+                aria-label="Close profile review"
+                className="rounded-lg p-2 text-gray-400 hover:text-white"
+              >
+                <FaTimes />
+              </button>
+            </div>
+
+            <h3 className="font-heading text-xl font-semibold">
+              {selectedMember.profile?.displayName}
+            </h3>
+
+            <p className="mt-2 text-sm text-gray-400">
+              {selectedMember.email}
+            </p>
+
+            <p className="mt-5 whitespace-pre-line text-sm leading-7 text-gray-300">
+              {selectedMember.profile?.bio}
+            </p>
+
+            <div className="mt-5 space-y-2 text-sm text-gray-400">
+              <p>
+                Occupation: {selectedMember.profile?.occupation || "—"}
+              </p>
+              <p>
+                Education: {selectedMember.profile?.education || "—"}
+              </p>
+              <p>
+                Location: {[
+                  selectedMember.profile?.location?.city,
+                  selectedMember.profile?.location?.country,
+                ].filter(Boolean).join(", ")}
+              </p>
+              <p>
+                Interests: {selectedMember.profile?.interests?.join(", ") || "—"}
+              </p>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {selectedMember.profile?.photos?.map((photo) => (
+                <img
+                  key={photo.id}
+                  src={photo.url}
+                  alt="Member submitted photo"
+                  className="aspect-[4/5] w-full rounded-xl object-cover"
+                />
+              ))}
+            </div>
+
+            <label className="mt-7 block text-sm font-semibold text-gray-300">
+              Review Reason
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={reviewReason}
+                onChange={(e) => setReviewReason(e.target.value)}
+                placeholder="Required when rejecting a profile..."
+                className="mt-3 w-full rounded-xl border border-white/10 bg-[#15101d] p-4 text-sm outline-none focus:border-brand"
+              />
+            </label>
+
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                disabled={Boolean(busyId)}
+                onClick={() => review(selectedMember, "approve")}
+                className="rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <FaCheck className="mr-2 inline" />
+                Approve
+              </button>
+
+              <button
+                disabled={Boolean(busyId)}
+                onClick={() => review(selectedMember, "reject")}
+                className="rounded-xl bg-red-600 px-5 py-3.5 text-sm font-bold hover:bg-red-700 disabled:opacity-50"
+              >
+                <FaBan className="mr-2 inline" />
+                Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
