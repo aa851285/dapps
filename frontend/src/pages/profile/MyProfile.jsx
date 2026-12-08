@@ -42,7 +42,7 @@ const inputClass =
   "w-full rounded-xl border border-white/10 bg-[#1b1524] px-4 py-3 text-sm text-white outline-none focus:border-brand";
 
 const cardClass =
-  "rounded-2xl border border-white/10 bg-[#211a2c] p-5 sm:p-7";
+  "ll-surface rounded-2xl p-5 sm:p-7";
 
 function mapForm(profile) {
   return {
@@ -324,7 +324,7 @@ export default function MyProfile() {
         </p>
         <button
           onClick={loadProfile}
-          className="flex items-center gap-2 rounded-xl bg-brand px-6 py-3 font-semibold"
+          className="flex items-center gap-2 ll-primary rounded-xl px-6 py-3 font-semibold"
         >
           <FaRedoAlt /> Try Again
         </button>
@@ -470,7 +470,7 @@ export default function MyProfile() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-dark-card p-5"><div className="flex items-center justify-between gap-3"><h2 className="font-heading text-lg font-semibold">Profile strength</h2><span className="font-bold text-brand-light">{completion}%</span></div><progress value={completion} max={100} aria-label="Profile completion" className="mt-3 h-2 w-full accent-brand"/><p className="mt-2 text-sm text-gray-300">Keep your photos, interests and dating preferences up to date.</p></section>
+        <section className="ll-surface rounded-2xl p-5"><div className="flex items-center justify-between gap-3"><h2 className="font-heading text-lg font-semibold">Profile strength</h2><span className="font-bold text-brand-light">{completion}%</span></div><progress value={completion} max={100} aria-label="Profile completion" className="mt-3 h-2 w-full accent-brand"/><p className="mt-2 text-sm text-gray-300">Keep your photos, interests and dating preferences up to date.</p></section>
         {/* STATS */}
         <div className="grid gap-4 sm:grid-cols-3">
           {[
