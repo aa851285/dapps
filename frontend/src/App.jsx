@@ -20,6 +20,7 @@ import SignUp from "./pages/auth/SignUp";
 import Onboarding from "./pages/onboarding/Onboarding";
 import Dashboard from "./pages/dashboard/Dashboard";
 import MyProfile from "./pages/profile/MyProfile";
+import Safety from "./pages/profile/Safety";
 
 import Discover from "./pages/discovery/Discover";
 import Matches from "./pages/matches/Matches";
@@ -86,6 +87,7 @@ export default function App() {
             <Route element={<OnboardingGuard />}>
               <Route element={<MemberLayout />}>
               <Route path="/profile" element={<MyProfile />} />
+              <Route path="/safety" element={<Safety />} />
               <Route path="/discover" element={<Discover />} />
               <Route path="/matches" element={<Matches />} />
               <Route path="/messages" element={<Messages />} />
