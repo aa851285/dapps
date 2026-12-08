@@ -112,7 +112,7 @@ export default function Matches() {
                         </p>
                         <Link
                             to="/discover"
-                            className="mt-7 inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 font-semibold"
+                            className="mt-7 inline-flex items-center gap-2 ll-primary rounded-xl px-6 py-3 font-semibold"
                         >
                             <FaCompass />
                             Find Members
@@ -126,7 +126,7 @@ export default function Matches() {
                     {!loading && !error && visibleMatches.map(({ matchId, member, matchedAt }) => (
                         <article
                             key={matchId}
-                            className="overflow-hidden rounded-2xl border border-white/10 bg-dark-card"
+                            className="overflow-hidden ll-surface ll-lift rounded-2xl"
                         >
                             <div className="relative aspect-[5/4] bg-[#35263e]">
                                 {member.primaryPhoto ? (
