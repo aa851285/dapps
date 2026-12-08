@@ -1,3 +1,4 @@
+import { blockedIds, isBlocked } from "../models/MemberBlock.js";
 
 import mongoose from "mongoose";
 
@@ -270,6 +271,7 @@ export const discoverMembers = async (req, res) => {
     const excludedIds = [
       req.user._id,
       ...decisions.map((item) => item.target),
+      ...await blockedIds(req.user._id),
     ];
 
     const query = approvedDiscoveryQuery(
@@ -386,6 +388,7 @@ export const interactWithMember = async (req, res) => {
       });
     }
 
+    if (await isBlocked(req.user._id,targetId)) return res.status(404).json({success:false,message:"Member unavailable."});
     // Reject repeated decisions without charging Likes.
     const existing = await Interaction.findOne({
       actor: req.user._id,
@@ -566,7 +569,7 @@ export const getMyMatches = async (req, res) => {
     );
 
     const profiles = await Profile.find({
-      user: { $in: otherIds },
+      user: { $in: otherIds, $nin: await blockedIds(req.user._id) },
       "onboarding.completed": true,
       moderationStatus: "approved",
       "visibility.discoverable": true,
@@ -669,7 +672,7 @@ export const getLikesReceived = async (req, res) => {
 
     // Only expose approved, active, discoverable members.
     const profiles = await Profile.find({
-      user: { $in: actorIds },
+      user: { $in: actorIds, $nin: await blockedIds(req.user._id) },
       "onboarding.completed": true,
       moderationStatus: "approved",
       "visibility.discoverable": true,
