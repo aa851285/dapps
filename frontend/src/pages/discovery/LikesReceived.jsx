@@ -312,7 +312,7 @@ export default function LikesReceived() {
 
                     <div className="flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-emerald-300">
                       <FaCheckCircle />
-                      Real incoming Like
+                      {member.superLike ? "★ Super Like received" : "Real incoming Like"}
                     </div>
 
                     <p className="text-xs text-gray-500">
