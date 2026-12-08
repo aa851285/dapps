@@ -2,7 +2,7 @@ import PremiumUsage from "../../models/PremiumUsage.js";
 import {getMembershipDetails} from "./membershipService.js";
 const dateKey=()=>new Date().toISOString().slice(0,10);
 const monthKey=()=>new Date().toISOString().slice(0,7);
-const superLimit=user=>({free:0,plus:3,vip:10}[getMembershipDetails(user).plan]||0);
+const superLimit=user=>(getMembershipDetails(user).features.dailySuperLikes||0);
 const boostLimit=user=>getMembershipDetails(user).features.monthlyBoosts||0;
 async function ensure(user,key){
  await PremiumUsage.updateOne({user,key},{$setOnInsert:{user,key,used:0}},{upsert:true}).catch(e=>{if(e.code!==11000)throw e;});
