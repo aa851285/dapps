@@ -3,6 +3,8 @@ import express from "express";
 
 import {
   discoverMembers,
+  getPremiumQuota,
+  startProfileBoost,
   interactWithMember,
   getMyMatches,
   getMyLikeQuota,
@@ -33,6 +35,9 @@ const checkOrigin = (req, res, next) => {
 
 router.get("/", discoverMembers);
 router.get("/matches", getMyMatches);
+router.get("/premium-quota",getPremiumQuota);
+router.post("/boost",checkOrigin,startProfileBoost);
+router.post("/:targetId/super-like",checkOrigin,interactWithMember);
 
 
 router.get("/like-quota", getMyLikeQuota);
