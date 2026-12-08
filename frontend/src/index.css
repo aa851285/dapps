@@ -46,3 +46,24 @@ textarea {
   scrollbar-color: #50314f transparent;
 }
 
+
+/* LastLink portal — existing rose and plum brand palette */
+.ll-shell { background:radial-gradient(ellipse at 90% 0%,#382039 0%,transparent 42%),var(--color-dark); }
+.ll-shell .member-content > div { background:transparent; }
+.ll-sidebar { background:linear-gradient(170deg,#211629,#17111f 65%); }
+.ll-topbar { background:#17111feb; backdrop-filter:blur(16px); }
+.ll-brandmark { display:grid;place-items:center;width:42px;height:42px;border-radius:15px;background:linear-gradient(135deg,var(--color-brand),var(--color-brand-dark));box-shadow:0 8px 24px #ec477b30;color:white; }
+.ll-nav-active { background:linear-gradient(90deg,#ec477b26,#ec477b08);box-shadow:inset 3px 0 var(--color-brand-light);color:var(--color-brand-light); }
+.ll-surface { background:linear-gradient(145deg,#261c30,var(--color-dark-card));border:1px solid #ffffff14;box-shadow:0 12px 32px #08050d30; }
+.ll-lift { transition:transform .2s,border-color .2s,box-shadow .2s; }
+@media(hover:hover){.ll-lift:hover{transform:translateY(-3px);border-color:#ec477b55;box-shadow:0 18px 42px #08050d55;}}
+.ll-hero { position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 90% 15%,#a83d6938,transparent 55%),linear-gradient(120deg,#51243f,#2a1c39 60%,#191423);border:1px solid #ff86aa26;box-shadow:0 20px 45px #09060f35; }
+.ll-hero::after { content:"";pointer-events:none;position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 85% 45%,transparent 0 75px,#ff86aa18 76px 77px,transparent 78px 110px,#ff86aa12 111px 112px,transparent 113px 150px,#ff86aa0a 151px 152px,transparent 153px); }
+.ll-primary { background:linear-gradient(120deg,#d73570,#c72b61);box-shadow:0 6px 20px #ec477b22;color:#fff; }
+.ll-primary:hover:not(:disabled) { background:linear-gradient(120deg,#c72b61,#a92554); }
+.ll-plan { background:linear-gradient(155deg,#291e34,#1e1728 65%);box-shadow:0 12px 32px #08050d40; }
+.ll-plan-plus { background:radial-gradient(ellipse at 50% 0%,#ec477b20,transparent 65%),#251a30;border-color:#ec477b75; }
+.ll-plan-vip { background:radial-gradient(ellipse at 50% 0%,#d9ae731c,transparent 65%),#251d2b;border-color:#d9ae7355; }
+.ll-shell :is(button,a,input,select,textarea,summary):focus-visible { outline:2px solid var(--color-brand-light);outline-offset:3px; }
+.ll-shell button:disabled { cursor:not-allowed; }
+@media(prefers-reduced-motion:reduce){.ll-lift,.ll-shell *{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.01ms!important;}}
