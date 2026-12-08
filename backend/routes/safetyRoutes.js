@@ -5,6 +5,7 @@ import {protect} from "../middleware/authMiddleware.js";
 import {requirePhotoOrigin} from "../middleware/photoOrigin.js";
 import MemberBlock from "../models/MemberBlock.js";
 import User from "../models/User.js";
+import MemberReport from "../models/MemberReport.js";
 const router=express.Router();
 router.use(protect);
 const limiter=rateLimit({windowMs:60000,limit:20,standardHeaders:"draft-8",legacyHeaders:false});
@@ -30,5 +31,18 @@ router.delete("/blocks/:userId",requirePhotoOrigin,limiter,async(req,res)=>{
     await MemberBlock.deleteOne({actor:req.user._id,target:req.params.userId});
     return res.json({success:true,message:"Member unblocked."});
   }catch{return res.status(500).json({success:false,message:"Unable to unblock member."});}
+});
+router.post("/reports/:userId",requirePhotoOrigin,limiter,async(req,res)=>{
+ try{
+  const id=req.params.userId,{reason,details=""}=req.body||{};
+  if(!valid(id)||id.toLowerCase()===String(req.user._id)||!["harassment","scam","fake_profile","inappropriate_content","underage","other"].includes(reason)||typeof details!=="string"||details.length>1000)return res.status(400).json({success:false,message:"Invalid report."});
+  if(!await User.exists({_id:id,role:"user"}))return res.status(404).json({success:false,message:"Member unavailable."});
+  await MemberReport.create({reporter:req.user._id,target:id,reason,details:details.trim()});
+  return res.status(201).json({success:true,message:"Report submitted for review."});
+ }catch(e){if(e.code===11000)return res.status(409).json({success:false,message:"You already have an open report for this member."});return res.status(500).json({success:false,message:"Unable to submit report."});}
+});
+router.get("/reports",async(req,res)=>{
+ try{const rows=await MemberReport.find({reporter:req.user._id}).sort({createdAt:-1}).limit(100).select("reason status createdAt reviewedAt").lean();return res.json({success:true,reports:rows});}
+ catch{return res.status(500).json({success:false,message:"Unable to load reports."});}
 });
 export default router;
