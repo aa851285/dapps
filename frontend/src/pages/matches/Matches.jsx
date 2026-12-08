@@ -1,3 +1,4 @@
+import UnmatchButton from "../../components/common/UnmatchButton";
 import ReportMemberButton from "../../components/common/ReportMemberButton";
 import BlockMemberButton from "../../components/common/BlockMemberButton";
 
@@ -152,6 +153,7 @@ export default function Matches() {
                             <div className="space-y-3 p-6">
                                 <BlockMemberButton userId={member.userId} name={member.displayName} onBlocked={id=>setMatches(items=>items.filter(item=>item.member.userId!==id))}/>
                   <ReportMemberButton userId={member.userId}/>
+                  <UnmatchButton matchId={matchId} name={member.displayName} onUnmatched={id=>setMatches(items=>items.filter(item=>item.matchId!==id))}/>
                                 <h3 className="font-heading text-xl font-bold">
                                     {member.displayName}
                                     {member.age !== null && `, ${member.age}`}
