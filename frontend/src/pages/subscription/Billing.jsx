@@ -56,9 +56,12 @@ export default function Billing() {
   const [error, setError] = useState("");
 
   const [opening, setOpening] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const openPortal = async () => {
+    if (opening) return;
     setOpening(true);
+    setError("");
     try {
       const { data } = await billingAPI.portal();
       window.location.assign(data.url);
@@ -77,9 +80,9 @@ export default function Billing() {
 
     try {
       // Just back from checkout: fetch the result without waiting for the webhook.
-      if (window.location.search.includes("checkout=success")) {
-        await billingAPI.refresh();
-      }
+      const params = new URLSearchParams(window.location.search);
+      const returned = params.get("checkout") === "success";
+      if (returned) await billingAPI.refresh();
 
       const [billingResult, configResult] =
         await Promise.all([
@@ -89,6 +92,12 @@ export default function Billing() {
 
       setBilling(billingResult.data);
       setConfig(configResult.data);
+      if (returned) {
+        setNotice(billingResult.data.membership?.isPremium && !billingResult.data.membership?.isTrial ? "Your membership is active." : "Payment confirmation is pending. Refresh your subscription status shortly.");
+        const url = new URL(window.location.href);
+        url.searchParams.delete("checkout");
+        window.history.replaceState(window.history.state, "", url);
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -105,36 +114,20 @@ export default function Billing() {
 
   const membership = billing?.membership;
   const subscriptions = billing?.subscriptions || [];
-  const plans = config?.plans || [];
+  const plans = (config?.plans || []).filter(plan => Number.isFinite(plan.priceCents));
+  const current = subscriptions.find(sub => ["active", "trialing", "past_due"].includes(sub.status));
+  const refreshStatus = async () => {
+    setLoading(true); setError("");
+    try { await billingAPI.refresh(); await loadBilling(); setNotice("Subscription status refreshed."); }
+    catch (err) { setError(err.response?.data?.message || "Unable to refresh subscription."); setLoading(false); }
+  };
 
   return (
     <div className="min-h-screen bg-dark text-white">
 
-      <header className="border-b border-white/10 bg-[#17111f]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <Link
-            to="/dashboard"
-            className="flex items-center gap-3 text-sm text-gray-300 hover:text-white"
-          >
-            <FaArrowLeft />
-            Dashboard
-          </Link>
 
-          <span className="flex items-center gap-2 font-heading text-xl font-bold">
-            <FaHeart className="text-brand" />
-            LastLink
-          </span>
 
-          <Link
-            to="/premium"
-            className="rounded-xl border border-brand/25 bg-brand/10 px-4 py-2.5 text-xs font-semibold text-brand-light"
-          >
-            View Plans
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-8 px-5 py-9 sm:px-8">
+      <main className="mx-auto max-w-6xl space-y-7 px-4 py-6 sm:px-7">
 
         <div>
           <p className="text-xs font-bold uppercase tracking-[3px] text-brand-light">
@@ -151,6 +144,7 @@ export default function Billing() {
           </p>
         </div>
 
+        {notice && <p role="status" className="rounded-xl border border-brand/20 bg-brand/10 p-4 text-sm text-brand-light">{notice}</p>}
         {error && (
           <div
             role="alert"
@@ -218,6 +212,8 @@ export default function Billing() {
               </div>
             </section>
 
+            {current?.status === "past_due" && <div role="alert" className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-5 text-sm text-yellow-200">Your payment needs attention. Use Manage billing to update your payment method.</div>}
+            {current?.cancelAtPeriodEnd && <p className="rounded-xl border border-white/10 p-4 text-sm text-gray-300">Your plan is scheduled to end on {formatDate(current.currentPeriodEnd)}.</p>}
             <div className="grid gap-5 sm:grid-cols-3">
               <div className={panel}>
                 <FaShieldAlt className="mb-5 text-2xl text-brand" />
@@ -235,19 +231,17 @@ export default function Billing() {
                   Billing Cycle
                 </p>
                 <h3 className="mt-2 font-heading text-xl font-bold">
-                  {subscriptions[0]?.interval || "None"}
+                  {current?.interval || "None"}
                 </h3>
               </div>
 
               <div className={panel}>
                 <FaCreditCard className="mb-5 text-2xl text-brand" />
                 <p className="text-sm text-gray-400">
-                  Paid Checkout
+                  Payment status
                 </p>
                 <h3 className="mt-2 font-heading text-xl font-bold">
-                  {config?.checkoutAvailable
-                    ? "Available"
-                    : "Not Yet Enabled"}
+                  {current?.status?.replaceAll("_", " ") || "No paid plan"}
                 </h3>
               </div>
             </div>
@@ -259,7 +253,7 @@ export default function Billing() {
                     Subscription Options
                   </h2>
                   <p className="mt-2 text-sm text-gray-400">
-                    Monthly and yearly membership options.
+                    Configured membership options.
                   </p>
                 </div>
 
@@ -270,7 +264,7 @@ export default function Billing() {
                     disabled={opening}
                     className="rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
                   >
-                    Manage billing or cancel
+                    {opening ? "Opening Stripe…" : "Manage billing or cancel"}
                   </button>
                 ) : !config?.checkoutAvailable && (
                   <span className="flex items-center gap-2 rounded-full bg-white/5 px-4 py-2 text-xs text-gray-400">
@@ -320,7 +314,8 @@ export default function Billing() {
                 </h2>
                 <button
                   type="button"
-                  onClick={loadBilling}
+                  onClick={refreshStatus}
+                  disabled={loading}
                   className="flex items-center gap-2 text-xs text-gray-400 hover:text-white"
                 >
                   <FaSyncAlt />
@@ -365,7 +360,7 @@ export default function Billing() {
                             {sub.tier} / {sub.interval}
                           </td>
                           <td className="py-4 capitalize">
-                            {sub.status}
+                            <span className={`rounded-full px-2 py-1 text-xs ${sub.status === "active" ? "bg-emerald-500/10 text-emerald-300" : sub.status === "past_due" ? "bg-yellow-500/10 text-yellow-300" : "bg-white/5 text-gray-300"}`}>{sub.status.replaceAll("_", " ")}</span>
                             {sub.cancelAtPeriodEnd &&
                               " (ending)"}
                           </td>
