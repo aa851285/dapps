@@ -1,6 +1,7 @@
 import { isBlocked } from "../models/MemberBlock.js";
 
 import jwt from "jsonwebtoken";
+import { sessionVersionMatches } from "../utils/authToken.js";
 
 import User from "../models/User.js";
 import Match from "../models/Match.js";
@@ -71,13 +72,14 @@ export function setupChatSocket(io) {
 
       const user = await User.findById(decoded.sub);
 
-      if (!user || !user.isActive) {
+      if (!user || !user.isActive || !sessionVersionMatches(decoded,user)) {
         return next(
           new Error("Account unavailable.")
         );
       }
 
       socket.data.userId = user._id.toString();
+      socket.data.sessionVersion = decoded.sv ?? 0;
 
       next();
     } catch (error) {
@@ -109,6 +111,8 @@ export function setupChatSocket(io) {
       "typing:start",
       async ({ matchId } = {}) => {
         try {
+          const current = await User.findById(userId).select("isActive sessionVersion");
+          if (!current?.isActive || !sessionVersionMatches({sv:socket.data.sessionVersion},current)) {socket.disconnect(true);return;}
           const match = await Match.findOne({
             _id: matchId,
             members: userId,
@@ -143,6 +147,8 @@ export function setupChatSocket(io) {
       "typing:stop",
       async ({ matchId } = {}) => {
         try {
+          const current = await User.findById(userId).select("isActive sessionVersion");
+          if (!current?.isActive || !sessionVersionMatches({sv:socket.data.sessionVersion},current)) {socket.disconnect(true);return;}
           const match = await Match.findOne({
             _id: matchId,
             members: userId,
