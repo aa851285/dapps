@@ -80,3 +80,10 @@ textarea {
 .ll-sidebar nav{scrollbar-width:thin;scrollbar-color:#50314f transparent;}
 @media(max-width:640px){.ll-discovery .ll-hero{padding:18px;}.ll-discovery-photo{aspect-ratio:4/4.5;}.ll-profile-card{border-radius:24px;}}
 @media(prefers-reduced-motion:reduce){.ll-discovery-photo img{transition:none;}}
+
+/* Premium member dashboard */
+.ll-dashboard-icon{display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#ec477b25,#ec477b08);color:var(--color-brand-light);font-size:18px;border:1px solid #ec477b22;}
+.ll-dashboard-hero{min-height:235px;display:flex;align-items:center;}
+.ll-dashboard-orbit{position:absolute;right:5%;top:50%;transform:translateY(-50%) rotate(-14deg);width:210px;height:210px;display:grid;place-items:center;border:1px solid #ff86aa30;border-radius:64px;background:linear-gradient(145deg,#ff86aa15,#ff86aa05);color:#ff86aa38;font-size:86px;box-shadow:0 0 0 22px #ff86aa06,0 0 0 44px #ff86aa04;pointer-events:none;}
+.ll-dashboard-empty{min-height:135px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;border:1px dashed #ffffff1a;border-radius:18px;background:#ffffff03;}
+@media(max-width:760px){.ll-dashboard-orbit{display:none;}.ll-dashboard-icon{width:34px;height:34px;font-size:15px;}.ll-dashboard-hero{min-height:0;}}
