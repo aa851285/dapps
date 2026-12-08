@@ -16,6 +16,8 @@ import MemberLayout from "./layouts/MemberLayout";
 
 import SignIn from "./pages/auth/SignIn";
 import SignUp from "./pages/auth/SignUp";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword from "./pages/auth/ResetPassword";
 
 import Onboarding from "./pages/onboarding/Onboarding";
 import Dashboard from "./pages/dashboard/Dashboard";
@@ -62,6 +64,8 @@ export default function App() {
           <Route path="/legal/privacy" element={<Privacy />} />
 
           <Route element={<AuthLayout />}>
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route
               path="/signin"
               element={<SignIn />}
