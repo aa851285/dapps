@@ -480,6 +480,7 @@ const handleAction = async (member, action) => {
                   <details className="rounded-xl border border-white/10 px-3 py-2"><summary className="cursor-pointer text-xs text-gray-400">Safety options</summary><div className="mt-3 flex flex-wrap gap-2">
                   <BlockMemberButton userId={member.userId} name={member.displayName} onBlocked={id=>{setMembers(items=>items.filter(item=>item.userId!==id));setNotification("Member blocked.");}}/>
                   <ReportMemberButton userId={member.userId}/></div></details>
+{member.compatibility&&(member.compatibility.sharedInterests?.length>0||member.compatibility.sameGoal)&&<section className="rounded-xl border border-brand/25 bg-brand/10 p-4"><h3 className="font-semibold text-brand-light">Things in common</h3>{member.compatibility.sameGoal&&<p className="mt-2 text-xs text-gray-300">Matching relationship goals</p>}{member.compatibility.sharedInterests?.length>0&&<p className="mt-2 text-xs text-gray-300">Shared interests: {member.compatibility.sharedInterests.join(", ")}</p>}</section>}
                   {member.occupation && (
                     <p className="flex items-center gap-2 text-xs text-gray-400">
                       <FaBriefcase className="text-brand-light" />
