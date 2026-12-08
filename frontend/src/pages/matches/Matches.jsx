@@ -1,3 +1,4 @@
+import MemberProfileDialog from "../../components/common/MemberProfileDialog";
 import UnmatchButton from "../../components/common/UnmatchButton";
 import ReportMemberButton from "../../components/common/ReportMemberButton";
 import BlockMemberButton from "../../components/common/BlockMemberButton";
@@ -21,6 +22,8 @@ import api from "../../api/axios";
 
 export default function Matches() {
     const [matches, setMatches] = useState([]);
+    const [profileMatchId,setProfileMatchId]=useState(null);
+    const selectedMatch=matches.find(item=>item.matchId===profileMatchId);
     const [search, setSearch] = useState("");
     const visibleMatches = matches.filter(({member}) => (member?.displayName || "").toLowerCase().includes(search.trim().toLowerCase()));
     const [loading, setLoading] = useState(true);
@@ -166,6 +169,7 @@ export default function Matches() {
                                     </p>
                                 )}
 
+                                <button type="button" onClick={()=>setProfileMatchId(matchId)} className="rounded-xl border border-brand/30 px-4 py-2.5 text-sm font-semibold text-brand-light">View full profile</button>
                                 <p className="mt-4 line-clamp-2 text-sm leading-6 text-gray-400">
                                     {member.bio}
                                 </p>
@@ -190,6 +194,7 @@ export default function Matches() {
                     ))}
                 </div>
             </main>
+            {selectedMatch&&<MemberProfileDialog key={selectedMatch.matchId} member={selectedMatch.member} matchId={selectedMatch.matchId} onClose={()=>setProfileMatchId(null)} onBlocked={id=>{setMatches(items=>items.filter(item=>item.member.userId!==id));setProfileMatchId(null);}} onUnmatched={id=>{setMatches(items=>items.filter(item=>item.matchId!==id));setProfileMatchId(null);}}/>}
         </div>
     );
 }
