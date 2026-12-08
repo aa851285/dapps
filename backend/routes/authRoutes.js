@@ -11,6 +11,8 @@ import {
 
 import { protect } from "../middleware/authMiddleware.js";
 
+import { requirePhotoOrigin } from "../middleware/photoOrigin.js";
+
 const router = express.Router();
 
 const authLimiter = rateLimit({
@@ -24,9 +26,9 @@ const authLimiter = rateLimit({
   },
 });
 
-router.post("/register", authLimiter, register);
-router.post("/login", authLimiter, login);
+router.post("/register", requirePhotoOrigin, authLimiter, register);
+router.post("/login", requirePhotoOrigin, authLimiter, login);
 router.get("/me", protect, getMe);
-router.post("/logout", logout);
+router.post("/logout", requirePhotoOrigin, logout);
 
 export default router;
