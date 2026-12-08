@@ -21,7 +21,7 @@ import {
 } from "react-icons/fa";
 
 import { useAuth } from "../../context/AuthContext";
-import { profileAPI } from "../../api/axios";
+import { profileAPI, subscriptionAPI, discoverAPI, messageAPI } from "../../api/axios";
 
 
 
@@ -50,6 +50,8 @@ export default function Dashboard() {
     const { user } = useAuth();
 
     const [profile, setProfile] = useState(null);
+    const [activity,setActivity]=useState({membership:null,matches:null,unread:null});
+    useEffect(()=>{let active=true;Promise.allSettled([subscriptionAPI.getMe(),discoverAPI.getMatches(),messageAPI.getConversations()]).then(([m,a,c])=>{if(active)setActivity({membership:m.status==="fulfilled"?m.value.data.membership:null,matches:a.status==="fulfilled"?(a.value.data.matches||[]):null,unread:c.status==="fulfilled"?(c.value.data.conversations||[]).reduce((n,x)=>n+Number(x.unreadCount||0),0):null});});return()=>{active=false;};},[]);
     const [loadingProfile, setLoadingProfile] = useState(true);
     const [profileError, setProfileError] = useState("");
 
@@ -117,7 +119,7 @@ export default function Dashboard() {
         )
     );
 
-    const membership = user?.membership?.plan || "free";
+    const membership = activity.membership?.plan || "Unavailable";
 
     const location = [
         profile?.location?.city,
@@ -149,7 +151,7 @@ export default function Dashboard() {
                     <section className="ll-hero relative overflow-hidden rounded-3xl p-7 sm:p-10">
                         <div className="pointer-events-none absolute -right-12 -top-20 h-80 w-80 rounded-full bg-brand/20 blur-[90px]" />
 
-                        <div className="relative z-10 max-w-2xl">
+                        <div className="relative z-10 max-w-2xl lg:max-w-[65%]">
                             <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/15 px-4 py-2 text-xs font-semibold text-brand-light">
                                 <FaHeart />
                                 Welcome to LastLink
@@ -178,8 +180,12 @@ export default function Dashboard() {
                             </Link>
 
                         </div>
+                        <div aria-hidden="true" className="pointer-events-none absolute bottom-[-45px] right-[-30px] hidden h-72 w-72 rotate-[-12deg] items-center justify-center rounded-[70px] border border-brand/20 bg-brand/5 lg:flex"><FaHeart className="text-[120px] text-brand/25"/></div>
                     </section>
-
+                    <section className="grid gap-3 sm:grid-cols-3">
+                      {[[FaHeart,"Your matches",activity.matches?.length,"/matches"],[FaComments,"Unread messages",activity.unread,"/messages"],[FaCrown,"Your membership",activity.membership?.planName,"/premium"]].map(([Icon,label,value,to])=><Link key={to} to={to} className="ll-surface ll-lift flex items-center gap-4 rounded-2xl p-4"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand-light"><Icon size={20}/></span><span className="min-w-0 flex-1"><span className="block text-xs text-gray-400">{label}</span><strong className="mt-1 block truncate font-heading text-lg">{value??"—"}</strong></span><FaArrowRight className="shrink-0 text-brand-light"/></Link>)}
+                    </section>
+                    {activity.matches?.length>0 && <section className="ll-surface rounded-3xl p-5 sm:p-7"><div className="flex items-center justify-between gap-3"><div><h2 className="font-heading text-xl font-bold">Your connections</h2><p className="mt-1 text-sm text-gray-400">Keep the conversation going.</p></div><Link to="/matches" className="text-sm font-semibold text-brand-light">View all</Link></div><div className="mt-5 flex gap-4 overflow-x-auto pb-2">{activity.matches.slice(0,6).map(({matchId,member})=><Link key={matchId} to={`/messages?match=${encodeURIComponent(matchId)}`} className="w-24 shrink-0 text-center"><span className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-brand/40 bg-brand/10">{member?.primaryPhoto?<img src={member.primaryPhoto} alt="" loading="lazy" className="h-full w-full object-cover"/>:<FaUserCircle className="text-3xl text-brand-light"/>}</span><span className="mt-2 block truncate text-xs font-semibold">{member?.displayName||"Member"}</span></Link>)}</div></section>}
                     {/* OVERVIEW CARDS */}
                     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <div className="ll-surface rounded-2xl p-6">
