@@ -518,7 +518,7 @@ export const interactWithMember = async (req, res) => {
       matched: match.status === "active",
       matchId: match._id.toString(),
       member: memberCard(target),
-      message: "It's a Match!",
+      message: match.status === "active" ? "It's a Match!" : "Like recorded.",
       quota: await getLikeQuota(req.user),
     });
 
