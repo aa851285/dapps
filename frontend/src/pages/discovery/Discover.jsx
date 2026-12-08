@@ -52,6 +52,14 @@ export default function Discover() {
 
 
   const [likeQuota, setLikeQuota] = useState(null);
+  const [premiumQuota,setPremiumQuota]=useState(null);
+  const [boostBusy,setBoostBusy]=useState(false);
+  const [boostError,setBoostError]=useState("");
+  const [now,setNow]=useState(Date.now());
+  const loadPremiumQuota=useCallback(async()=>{try{const {data}=await api.get("/discover/premium-quota");setPremiumQuota(data.quota);}catch{setPremiumQuota(null);}},[]);
+  useEffect(()=>{loadPremiumQuota();const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[loadPremiumQuota]);
+  const boostSeconds=Math.max(0,Math.ceil((new Date(premiumQuota?.boosts?.activeUntil||0).getTime()-now)/1000));
+  const startBoost=async()=>{if(boostBusy||boostSeconds||!premiumQuota?.boosts?.remaining)return;setBoostBusy(true);setBoostError("");try{const {data}=await api.post("/discover/boost");setPremiumQuota(data.quota);setNow(Date.now());}catch(e){if(e.response?.data?.quota)setPremiumQuota(e.response.data.quota);setBoostError(e.response?.data?.message||"Unable to activate boost.");}finally{setBoostBusy(false);}};
   const [premiumNotice, setPremiumNotice] = useState("");
 
 
@@ -214,7 +222,8 @@ const handleAction = async (member, action) => {
       setLikeQuota(data.quota);
     }
 
-    if (action === "like") {
+    if (action === "like" || action === "super-like") {
+      if(action==="super-like")await loadPremiumQuota();
       // Allow the confirmed Like animation to finish before advancing.
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) await new Promise(resolve => window.setTimeout(resolve, 300));
       {
@@ -246,7 +255,8 @@ const handleAction = async (member, action) => {
   } catch (err) {
     const response = err.response?.data;
 
-    if (response?.code === "LIKE_LIMIT_REACHED") {
+    if(response?.code==="SUPER_LIKE_LIMIT_REACHED"){setActionError(response.message);if(response.premiumQuota)setPremiumQuota(response.premiumQuota);}
+    else if (response?.code === "LIKE_LIMIT_REACHED") {
       setPremiumNotice(
         response.message ||
           "You've reached your daily Like limit."
@@ -390,6 +400,10 @@ const handleAction = async (member, action) => {
 
 
 
+        <section className="mb-5 grid gap-3 sm:grid-cols-2">
+        <div className="ll-surface rounded-2xl p-5"><p className="text-xs font-semibold uppercase tracking-widest text-brand-light">★ Super Likes</p><h3 className="mt-2 font-heading text-xl font-bold">{premiumQuota?premiumQuota.superLikes.remaining+" / "+premiumQuota.superLikes.limit:"Unavailable"}</h3><p className="mt-2 text-xs text-gray-400">Show special interest. Resets daily at 00:00 UTC.</p>{premiumQuota?.superLikes.limit===0&&<Link to="/premium" className="mt-3 block text-sm text-brand-light">Explore Plus and VIP</Link>}</div>
+        <div className="ll-surface rounded-2xl p-5"><p className="text-xs font-semibold uppercase tracking-widest text-brand-light">Profile boost</p><h3 className="mt-2 font-heading text-xl font-bold">{boostSeconds>0?"Active · "+Math.floor(boostSeconds/60)+":"+String(boostSeconds%60).padStart(2,"0"):premiumQuota?premiumQuota.boosts.remaining+" / "+premiumQuota.boosts.limit:"Unavailable"}</h3><p className="mt-2 text-xs text-gray-400">30-minute priority in eligible discovery. Resets monthly (UTC).</p>{boostError&&<p role="alert" className="mt-2 text-xs text-red-300">{boostError}</p>}{premiumQuota?.boosts.limit===0?<Link to="/premium" className="mt-3 block text-sm text-brand-light">Unlock boosts</Link>:<button type="button" disabled={boostBusy||boostSeconds>0||!premiumQuota?.boosts.remaining} onClick={startBoost} className="ll-primary mt-3 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-40">{boostBusy?"Activating…":boostSeconds>0?"Boost active":"Activate boost"}</button>}</div>
+        </section>
         {/* DAILY LIKE ALLOWANCE */}
         <section className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-dark-card p-4">
           <div>
@@ -514,6 +528,7 @@ const handleAction = async (member, action) => {
                     </span>
                   </p>
 
+                  <button type="button" disabled={Boolean(actingId)||!premiumQuota?.superLikes.remaining} onClick={()=>handleAction(member,"super-like").catch(()=>{})} className="w-full rounded-xl border border-brand/40 bg-brand/10 p-3 text-sm font-semibold text-brand-light disabled:opacity-40">★ Super Like</button>
                   {/* ACTIONS */}
                   <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-5">
                     <button
