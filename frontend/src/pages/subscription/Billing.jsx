@@ -262,7 +262,7 @@ export default function Billing() {
                     type="button"
                     onClick={openPortal}
                     disabled={opening}
-                    className="rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                    className="ll-primary rounded-xl px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
                   >
                     {opening ? "Opening Stripe…" : "Manage billing or cancel"}
                   </button>
@@ -278,7 +278,7 @@ export default function Billing() {
                 {plans.map((plan) => (
                   <div
                     key={plan.code}
-                    className="rounded-2xl border border-white/10 bg-[#17111f] p-5"
+                    className="ll-surface rounded-2xl p-5"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <h3 className="font-heading text-lg font-bold">
