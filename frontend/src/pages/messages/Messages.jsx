@@ -764,7 +764,7 @@ export default function Messages() {
 
       {/* MESSAGING LAYOUT */}
       <main className="mx-auto max-w-[1600px] p-3 sm:p-6">
-        <div className="flex h-[calc(100dvh-170px)] min-h-[460px] overflow-hidden rounded-2xl border border-white/10 bg-[#17111f] shadow-2xl lg:h-[calc(100dvh-150px)]">
+        <div className="flex h-[calc(100dvh-170px)] min-h-[460px] ll-surface overflow-hidden rounded-2xl shadow-2xl lg:h-[calc(100dvh-150px)]">
 
           {/* CONVERSATION SIDEBAR */}
           <aside
@@ -964,7 +964,7 @@ export default function Messages() {
 
                 <Link
                   to="/discover"
-                  className="mt-6 rounded-xl bg-brand px-6 py-3 text-sm font-semibold hover:bg-brand-dark"
+                  className="mt-6 ll-primary rounded-xl px-6 py-3 text-sm font-semibold hover:bg-brand-dark"
                 >
                   Discover Members
                 </Link>
@@ -1279,7 +1279,7 @@ export default function Messages() {
                       type="submit"
                       disabled={!messagingAccess?.allowed || !draft.trim() || sending}
                       aria-label="Send message"
-                      className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-brand text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex h-13 w-13 shrink-0 items-center justify-center ll-primary rounded-xl text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {sending ? (
                         <FaSpinner className="animate-spin" />
