@@ -1,3 +1,6 @@
+import UnmatchButton from "../../components/common/UnmatchButton";
+import BlockMemberButton from "../../components/common/BlockMemberButton";
+import ReportMemberButton from "../../components/common/ReportMemberButton";
 
 import {
   useCallback,
@@ -1013,6 +1016,14 @@ export default function Messages() {
                   </div>
                 </div>
 
+                <details key={activeConversation.matchId} className="border-b border-white/10 bg-dark-card px-4 py-2">
+                  <summary className="cursor-pointer text-xs font-semibold text-gray-300">Connection & safety options</summary>
+                  <div className="mt-3 flex flex-wrap items-start gap-3 pb-2">
+                    <UnmatchButton matchId={activeConversation.matchId} name={activeConversation.member.displayName} onUnmatched={id=>{activeMatchRef.current=null;setActiveMatchId(null);setMessages([]);setDraft("");setConversations(items=>items.filter(item=>item.matchId!==id));setSearchParams({});setShowConversationList(true);}}/>
+                    <BlockMemberButton userId={activeConversation.member.userId} name={activeConversation.member.displayName} onBlocked={id=>{activeMatchRef.current=null;setActiveMatchId(null);setMessages([]);setDraft("");setConversations(items=>items.filter(item=>item.member.userId!==id));setSearchParams({});setShowConversationList(true);}}/>
+                    <ReportMemberButton userId={activeConversation.member.userId}/>
+                  </div>
+                </details>
                 {/* SOCKET ERROR */}
                 {socketError && !connected && (
                   <div className="border-b border-yellow-500/20 bg-yellow-500/10 px-5 py-2 text-xs text-yellow-200">
