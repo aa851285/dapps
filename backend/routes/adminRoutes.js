@@ -8,6 +8,7 @@ import { requireAdmin } from "../middleware/adminMiddleware.js";
 import {
   adminMe,
   getAdminStats,
+  getAdminOperations,
   getMembers,
   getPendingProfiles,
   reviewProfile,
@@ -42,6 +43,7 @@ const adminWriteLimiter = rateLimit({
 
 router.get("/me", adminMe);
 router.get("/stats", getAdminStats);
+router.get("/operations", getAdminOperations);
 router.get("/members", getMembers);
 router.get("/profiles/pending", getPendingProfiles);
 
