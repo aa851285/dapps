@@ -21,7 +21,7 @@ router.use(requireVerified);
 
 // Same-origin check for like and pass actions.
 const checkOrigin = (req, res, next) => {
-  if (req.get("origin") !== process.env.FRONTEND_URL) {
+  if (!process.env.FRONTEND_URL || req.get("origin") !== process.env.FRONTEND_URL) {
     return res.status(403).json({
       success: false,
       message: "Request origin not allowed.",
