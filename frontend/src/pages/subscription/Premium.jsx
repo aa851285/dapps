@@ -223,7 +223,7 @@ export default function Premium() {
       <main className="mx-auto max-w-7xl space-y-7 px-4 py-6 sm:px-7">
 
         {/* PREMIUM HERO */}
-        <section className="relative overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-br from-[#54263e] via-[#321d3c] to-[#1b172c] px-5 py-9 text-center sm:px-10 sm:py-12">
+        <section className="ll-hero relative overflow-hidden rounded-3xl px-5 py-9 text-center sm:px-10 sm:py-12">
           <div className="pointer-events-none absolute -left-20 top-0 h-72 w-72 rounded-full bg-brand/20 blur-[90px]" />
           <div className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-purple-500/20 blur-[90px]" />
 
@@ -391,7 +391,7 @@ export default function Premium() {
               {yearlyAvailable && <div className="mx-auto mb-8 flex w-fit gap-1 rounded-xl border border-white/10 bg-dark-card p-1" role="group" aria-label="Billing frequency">
                 {["month", "year"].map(value => <button key={value} type="button" aria-pressed={interval === value} disabled={starting || redirecting} onClick={() => setIntervalChoice(value)} className={`rounded-lg px-5 py-2 text-sm ${interval === value ? "bg-brand text-white" : "text-gray-300"}`}>{value === "month" ? "Monthly" : "Yearly"}</button>)}
               </div>}
-              <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+              <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {plans.map((plan) => {
                   const option = config?.plans?.find((item) => item.tier === plan.id && item.interval === interval);
                   const price = typeof option?.priceCents === "number" ? new Intl.NumberFormat(undefined, { style: "currency", currency: option.currency || "USD" }).format(option.priceCents / 100) : "Not configured";
@@ -402,9 +402,9 @@ export default function Premium() {
                   return (
                     <article
                       key={plan.id}
-                      className={`relative flex flex-col rounded-3xl border p-7 sm:p-8 ${featured
-                          ? "border-brand/50 bg-[#2b1c32] shadow-xl shadow-brand/10"
-                          : "border-white/10 bg-dark-card"
+                      className={`ll-plan ll-lift relative flex flex-col rounded-3xl border p-6 sm:p-7 ${featured
+                          ? "ll-plan-plus border-brand/50"
+                          : plan.id === "vip" ? "ll-plan-vip border-yellow-500/25" : "border-white/10"
                         }`}
                     >
                       {featured && (
@@ -413,7 +413,7 @@ export default function Premium() {
                         </span>
                       )}
 
-                      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/15 text-brand-light">
+                      <div className={`mb-6 flex h-14 w-14 items-center justify-center rounded-2xl ${plan.id === "vip" ? "bg-yellow-500/10 text-yellow-300" : "bg-brand/15 text-brand-light"}`}>
                         {plan.id === "vip" ? (
                           <FaCrown size={24} />
                         ) : plan.id === "plus" ? (
@@ -507,7 +507,7 @@ export default function Premium() {
                                     : () => billingAPI.checkout(option.code)
                                 )
                               }
-                              className={`w-full rounded-xl px-5 py-3.5 text-sm font-semibold text-white disabled:opacity-50 ${plan.id === "vip" ? "bg-[#80582f] hover:bg-[#966b3c]" : "bg-brand hover:bg-brand-dark"}`}
+                              className={`w-full rounded-xl px-5 py-3.5 text-sm font-semibold text-white disabled:opacity-50 ${plan.id === "vip" ? "bg-[#80582f] hover:bg-[#966b3c]" : "ll-primary"}`}
                             >
                               {redirecting ? "Opening secure billing…" : billing.hasSubscription
                                 ? current ? "Manage current plan" : "Change plan in billing"
