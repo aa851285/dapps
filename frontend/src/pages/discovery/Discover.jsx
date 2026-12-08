@@ -1,3 +1,4 @@
+import BlockMemberButton from "../../components/common/BlockMemberButton";
 
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -469,7 +470,7 @@ const handleAction = async (member, action) => {
                       src={member.primaryPhoto}
                       alt={`${member.displayName}'s profile`}
                       loading="lazy"
-                      loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center">
@@ -507,6 +508,7 @@ const handleAction = async (member, action) => {
 
                 {/* DETAILS */}
                 <div className="space-y-4 p-5">
+                  <BlockMemberButton userId={member.userId} name={member.displayName} onBlocked={id=>{setMembers(items=>items.filter(item=>item.userId!==id));setNotification("Member blocked.");}}/>
                   {member.occupation && (
                     <p className="flex items-center gap-2 text-xs text-gray-400">
                       <FaBriefcase className="text-brand-light" />
