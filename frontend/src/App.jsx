@@ -12,6 +12,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import OnboardingGuard from "./routes/OnboardingGuard";
 
 import AuthLayout from "./layouts/AuthLayout";
+import MemberLayout from "./layouts/MemberLayout";
 
 import SignIn from "./pages/auth/SignIn";
 import SignUp from "./pages/auth/SignUp";
@@ -83,6 +84,7 @@ export default function App() {
 
             {/* FULLY ONBOARDED MEMBERS */}
             <Route element={<OnboardingGuard />}>
+              <Route element={<MemberLayout />}>
               <Route path="/profile" element={<MyProfile />} />
               <Route path="/discover" element={<Discover />} />
               <Route path="/matches" element={<Matches />} />
@@ -99,6 +101,7 @@ export default function App() {
                 path="/dashboard"
                 element={<Dashboard />}
               />
+              </Route>
             </Route>
           </Route>
 
