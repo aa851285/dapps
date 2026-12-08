@@ -141,40 +141,9 @@ export default function LikesReceived() {
   return (
     <div className="min-h-screen bg-dark text-white">
 
-      {/* HEADER */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#17111f]/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <div className="flex items-center gap-4">
-            <Link
-              to="/dashboard"
-              aria-label="Back to dashboard"
-              className="rounded-xl border border-white/10 p-3 text-gray-300 hover:bg-white/5"
-            >
-              <FaArrowLeft />
-            </Link>
 
-            <div>
-              <h1 className="font-heading text-xl font-bold sm:text-2xl">
-                Who Liked Me
-              </h1>
 
-              <p className="mt-1 text-xs text-gray-500">
-                Discover members interested in you
-              </p>
-            </div>
-          </div>
-
-          <Link
-            to="/premium"
-            className="flex items-center gap-2 rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-4 py-3 text-xs font-semibold text-yellow-300"
-          >
-            <FaCrown />
-            Premium
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl space-y-8 px-5 py-8 sm:px-8">
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-7">
 
         {/* HERO */}
         <section className="relative overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-r from-[#4b243e] via-[#2c1d39] to-[#1a1729] p-7 sm:p-10">
@@ -280,7 +249,7 @@ export default function LikesReceived() {
               </button>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
               {members.map((member) => (
                 <article
                   key={member.userId}
