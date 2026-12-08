@@ -23,6 +23,8 @@ import {
   FaArrowLeft,
   FaComments,
   FaExclamationTriangle,
+  FaCreditCard,
+  FaClipboardList,
 } from "react-icons/fa";
 
 import api from "../../api/axios";
@@ -32,10 +34,12 @@ const navigation = [
   { id: "overview", title: "Overview", icon: FaHome },
   { id: "pending", title: "Profile Reviews", icon: FaUserClock },
   { id: "members", title: "Members", icon: FaUsers },
+  { id: "operations", title: "Subscriptions & identity", icon: FaCreditCard },
+  { id: "audit", title: "Audit activity", icon: FaClipboardList },
 ];
 
 const cardStyle =
-  "rounded-2xl border border-white/10 bg-[#211a2c] p-6";
+  "ll-surface rounded-2xl p-5 sm:p-6";
 
 function Avatar({ member, size = "normal" }) {
   const image = member?.profile?.primaryPhoto;
@@ -83,6 +87,17 @@ export default function AdminDashboard() {
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const [stats, setStats] = useState(null);
+  const [operations,setOperations]=useState(null);
+  const [opsLoading,setOpsLoading]=useState(false);
+  const [opsError,setOpsError]=useState("");
+  const [memberPlan,setMemberPlan]=useState("all");
+  const [memberTotal,setMemberTotal]=useState(0);
+  const loadOperations=useCallback(async()=>{
+    setOpsLoading(true);setOpsError("");
+    try{const {data}=await api.get("/admin/operations");setOperations(data);}
+    catch(err){setOpsError(err.response?.data?.message||"Unable to load operational data.");}
+    finally{setOpsLoading(false);}
+  },[]);
   const [pending, setPending] = useState([]);
   const [members, setMembers] = useState([]);
 
@@ -132,10 +147,12 @@ export default function AdminDashboard() {
           page: memberPage,
           search: debouncedSearch,
           status: memberStatus,
+          plan: memberPlan,
         },
       });
 
       setMembers(data.members || []);
+      setMemberTotal(data.pagination?.total || 0);
       setPages(Math.max(1, data.pagination?.pages || 1));
     } catch (err) {
       setError(
@@ -145,7 +162,7 @@ export default function AdminDashboard() {
     } finally {
       setMembersLoading(false);
     }
-  }, [memberPage, debouncedSearch, memberStatus]);
+  }, [memberPage, debouncedSearch, memberStatus, memberPlan]);
 
   useEffect(() => {
     loadOverview();
@@ -166,9 +183,12 @@ export default function AdminDashboard() {
     }
   }, [activeTab, loadMembers]);
 
+  useEffect(()=>{if(["operations","audit"].includes(activeTab))loadOperations();},[activeTab,loadOperations]);
+
   const refreshAll = async () => {
     await loadOverview();
     if (activeTab === "members") await loadMembers();
+    if (["operations","audit"].includes(activeTab)) await loadOperations();
   };
 
   const review = async (member, decision) => {
@@ -289,7 +309,7 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-dark text-white">
+    <div className="ll-shell min-h-screen bg-dark text-white">
 
       {/* MOBILE HEADER */}
       <header className="flex h-18 items-center justify-between border-b border-white/10 bg-[#17111f] px-5 lg:hidden">
@@ -318,7 +338,7 @@ export default function AdminDashboard() {
 
       {/* SIDEBAR */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-70 flex-col border-r border-white/10 bg-[#17111f] transition-transform lg:translate-x-0 ${
+        className={`ll-sidebar fixed inset-y-0 left-0 z-50 flex w-70 flex-col border-r border-white/10 bg-[#17111f] transition-transform lg:translate-x-0 ${
           mobileMenu
             ? "translate-x-0"
             : "-translate-x-full"
@@ -326,7 +346,7 @@ export default function AdminDashboard() {
       >
         <div className="flex h-22 items-center justify-between border-b border-white/10 px-6">
           <div className="flex items-center gap-3">
-            <FaHeart className="text-2xl text-brand" />
+            <span className="ll-brandmark"><FaHeart/></span>
 
             <div>
               <h1 className="font-heading text-xl font-extrabold">
@@ -348,7 +368,7 @@ export default function AdminDashboard() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-2 px-4 py-7">
+        <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-7">
           <p className="mb-5 px-4 text-[11px] font-bold uppercase tracking-widest text-gray-600">
             Management
           </p>
@@ -362,9 +382,10 @@ export default function AdminDashboard() {
                 key={item.id}
                 type="button"
                 onClick={() => switchTab(item.id)}
+                aria-current={active ? "page" : undefined}
                 className={`flex w-full items-center gap-4 rounded-xl px-4 py-3.5 text-left text-sm font-semibold transition ${
                   active
-                    ? "bg-brand/15 text-brand-light"
+                    ? "ll-nav-active bg-brand/15 text-brand-light"
                     : "text-gray-400 hover:bg-white/5 hover:text-white"
                 }`}
               >
@@ -416,7 +437,7 @@ export default function AdminDashboard() {
 
       {/* MAIN CONTENT */}
       <div className="lg:ml-70">
-        <div className="border-b border-white/10 px-5 py-6 sm:px-8 xl:px-12">
+        <div className="ll-topbar border-b border-white/10 px-5 py-6 sm:px-8 xl:px-12">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="font-heading text-2xl font-bold">
@@ -429,7 +450,7 @@ export default function AdminDashboard() {
 
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || membersLoading || opsLoading}
               onClick={refreshAll}
               className="flex items-center gap-2 rounded-xl border border-white/10 px-5 py-3 text-sm text-gray-300 hover:border-brand/40 disabled:opacity-50"
             >
@@ -458,7 +479,7 @@ export default function AdminDashboard() {
           {/* OVERVIEW */}
           {activeTab === "overview" && (
             <>
-              <section className="rounded-3xl border border-brand/20 bg-gradient-to-r from-[#4a243b] to-[#20182f] p-7 sm:p-9">
+              <section className="ll-hero rounded-3xl p-7 sm:p-9">
                 <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-light">
                   <FaShieldAlt />
                   Administration Center
@@ -516,7 +537,7 @@ export default function AdminDashboard() {
 
                   <button
                     onClick={() => switchTab("pending")}
-                    className="mt-5 w-full rounded-xl bg-brand px-5 py-3.5 text-sm font-semibold hover:bg-brand-dark"
+                    className="mt-5 w-full ll-primary rounded-xl px-5 py-3.5 text-sm font-semibold hover:bg-brand-dark"
                   >
                     Review Profiles
                   </button>
@@ -545,8 +566,7 @@ export default function AdminDashboard() {
                   </div>
 
                   <p className="mt-5 text-xs leading-6 text-gray-500">
-                    Subscription payments and revenue reporting
-                    will be integrated in a later phase.
+                    Counts reflect stored member plans, including trials and expired plans.
                   </p>
                 </section>
               </div>
@@ -669,6 +689,7 @@ export default function AdminDashboard() {
           {/* MEMBER MANAGEMENT */}
           {activeTab === "members" && (
             <section className={cardStyle}>
+              <div className="mb-5 flex items-center justify-between gap-3"><h3 className="font-heading text-xl font-bold">Member directory</h3><span className="text-sm text-gray-300">{memberTotal} matching accounts</span></div>
               <div className="mb-6 flex flex-col gap-4 sm:flex-row">
                 <div className="relative flex-1">
                   <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
@@ -677,11 +698,13 @@ export default function AdminDashboard() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search name or email..."
+                    aria-label="Search members"
                     className="w-full rounded-xl border border-white/10 bg-[#15101d] py-3.5 pl-11 pr-4 text-sm outline-none focus:border-brand"
                   />
                 </div>
 
                 <select
+                  aria-label="Account status"
                   value={memberStatus}
                   onChange={(e) => {
                     setMemberStatus(e.target.value);
@@ -693,6 +716,7 @@ export default function AdminDashboard() {
                   <option value="active">Active</option>
                   <option value="suspended">Suspended</option>
                 </select>
+                <select aria-label="Stored membership plan" value={memberPlan} onChange={e=>{setMemberPlan(e.target.value);setMemberPage(1);}} className="rounded-xl border border-white/10 bg-dark px-4 py-3 text-sm"><option value="all">All plans</option><option value="free">Free</option><option value="plus">Plus</option><option value="vip">VIP</option></select>
               </div>
 
               <div className="overflow-x-auto">
@@ -702,7 +726,7 @@ export default function AdminDashboard() {
                       <th className="pb-4 font-semibold">Member</th>
                       <th className="pb-4 font-semibold">Plan</th>
                       <th className="pb-4 font-semibold">Profile</th>
-                      <th className="pb-4 font-semibold">Account</th>
+                      <th className="pb-4 font-semibold">Account</th><th className="pb-4 font-semibold">Identity</th>
                       <th className="pb-4 text-right font-semibold">
                         Action
                       </th>
@@ -749,6 +773,7 @@ export default function AdminDashboard() {
                           </span>
                         </td>
 
+                        <td className="py-4 text-xs capitalize text-gray-300">{member.verificationStatus?.replaceAll("_"," ") || "none"}</td>
                         <td className="py-4 text-right">
                           <button
                             disabled={Boolean(busyId) || membersLoading}
@@ -807,6 +832,14 @@ export default function AdminDashboard() {
               </div>
             </section>
           )}
+          {["operations","audit"].includes(activeTab) && <section className="space-y-5">
+            {opsError && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-red-300">{opsError}<button onClick={loadOperations} className="ml-3 underline">Retry</button></p>}
+            {opsLoading ? <p role="status" className="p-8 text-center text-gray-400">Loading operational data…</p> : operations && activeTab==="operations" ? <>
+              <div className="ll-hero rounded-3xl p-7"><h3 className="font-heading text-3xl font-bold">Subscription operations</h3><p className="mt-3 text-sm text-gray-300">Provider-verified subscription records and identity verification status.</p></div>
+              <div className="grid gap-4 sm:grid-cols-2">{operations.recurring.map(item=><div key={item.currency+item.interval} className={cardStyle}><p className="text-sm text-gray-400">Active recurring contract value / {item.interval}</p><h3 className="mt-3 font-heading text-3xl font-bold">{new Intl.NumberFormat(undefined,{style:"currency",currency:item.currency}).format(item.amountCents/100)}</h3><p className="mt-2 text-xs text-gray-400">{item.count} active subscriptions · not collected revenue</p></div>)}{operations.recurring.length===0 && <p className={cardStyle}>No active provider-verified recurring contracts.</p>}</div>
+              <div className="grid gap-5 lg:grid-cols-2"><section className={cardStyle}><h3 className="mb-4 font-heading text-xl font-bold">Subscription status</h3>{operations.subscriptions.length===0?<p className="text-sm text-gray-400">No verified subscriptions recorded.</p>:operations.subscriptions.map(item=><div key={item.tier+item.status} className="flex justify-between border-b border-white/10 py-3 text-sm capitalize"><span>{item.tier} · {item.status.replaceAll("_"," ")}</span><strong>{item.count}</strong></div>)}</section><section className={cardStyle}><h3 className="mb-4 font-heading text-xl font-bold">Identity verification</h3>{operations.verification.length===0?<p className="text-sm text-gray-400">No member accounts.</p>:operations.verification.map(item=><div key={item.status} className="flex justify-between border-b border-white/10 py-3 text-sm capitalize"><span>{item.status.replaceAll("_"," ")}</span><strong>{item.count}</strong></div>)}</section></div>
+              </> : operations && activeTab==="audit" ? <section className={cardStyle}><h3 className="font-heading text-xl font-bold">Recent administrator actions</h3><p className="mt-2 text-sm text-gray-400">Latest 30 recorded moderation and account actions.</p>{operations.audit.length===0?<p className="py-8 text-gray-400">No audit records yet.</p>:operations.audit.map(item=><article key={item.id} className="border-b border-white/10 py-4"><div className="flex flex-wrap justify-between gap-2"><strong className="capitalize">{item.action.replaceAll("_"," ")}</strong><time className="text-xs text-gray-400">{new Date(item.createdAt).toLocaleString()}</time></div><p className="mt-2 text-sm text-gray-300">{item.admin} → {item.member}</p>{item.reason && <p className="mt-2 break-words text-sm text-gray-400">{item.reason}</p>}</article>)}</section>:null}
+          </section>}
         </main>
       </div>
 
