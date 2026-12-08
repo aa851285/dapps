@@ -108,6 +108,7 @@ const userSchema = new mongoose.Schema({
 
   resetTokenHash: {type:String,select:false,index:true},
   resetTokenExpiresAt: {type:Date,select:false},
+  resetRequestedAt: {type:Date,select:false},
   sessionVersion: {type:Number,default:0},
 
   emailVerified: {
