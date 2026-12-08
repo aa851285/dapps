@@ -218,6 +218,7 @@ export default function SignIn() {
           </div>
         </div>
 
+        <div className="text-right"><Link to="/forgot-password" className="text-sm font-semibold text-brand-light hover:underline">Forgot password?</Link></div>
         {/* LOGIN BUTTON */}
         <button
           type="submit"
