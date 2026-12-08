@@ -146,6 +146,15 @@ function memberCard(profile) {
   };
 }
 
+// Explainable compatibility signals; never claim to predict relationship success.
+function compatibilitySignals(mine, candidate) {
+  const normalize = value => String(value).trim().toLowerCase();
+  const interests = new Set((mine.interests || []).map(normalize));
+  const sharedInterests = [...new Set((candidate.interests || []).filter(value => interests.has(normalize(value))))];
+  const sameGoal = Boolean(mine.relationshipGoal && candidate.relationshipGoal && mine.relationshipGoal !== "figuring_out" && mine.relationshipGoal === candidate.relationshipGoal);
+  return { sharedInterests, sameGoal };
+}
+
 async function getMyApprovedProfile(userId) {
   return Profile.findOne({
     user: userId,
@@ -320,7 +329,7 @@ export const discoverMembers = async (req, res) => {
       success: true,
       members: eligible
         .slice(0, 24)
-        .map(memberCard),
+        .map(profile => ({ ...memberCard(profile), compatibility: compatibilitySignals(myProfile, profile) })),
 
       membership: {
         plan: membership.plan,
