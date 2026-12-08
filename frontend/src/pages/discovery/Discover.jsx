@@ -1,3 +1,4 @@
+import ReportMemberButton from "../../components/common/ReportMemberButton";
 import BlockMemberButton from "../../components/common/BlockMemberButton";
 
 import { useCallback, useEffect, useState } from "react";
@@ -509,6 +510,7 @@ const handleAction = async (member, action) => {
                 {/* DETAILS */}
                 <div className="space-y-4 p-5">
                   <BlockMemberButton userId={member.userId} name={member.displayName} onBlocked={id=>{setMembers(items=>items.filter(item=>item.userId!==id));setNotification("Member blocked.");}}/>
+                  <ReportMemberButton userId={member.userId}/>
                   {member.occupation && (
                     <p className="flex items-center gap-2 text-xs text-gray-400">
                       <FaBriefcase className="text-brand-light" />
