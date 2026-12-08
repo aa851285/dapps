@@ -9,6 +9,7 @@ import {
   adminMe,
   getAdminStats,
   getAdminOperations,
+  getAdminAnalytics,
   getMembers,
   getPendingProfiles,
   reviewProfile,
@@ -44,6 +45,7 @@ const adminWriteLimiter = rateLimit({
 router.get("/me", adminMe);
 router.get("/stats", getAdminStats);
 router.get("/operations", getAdminOperations);
+router.get("/analytics", getAdminAnalytics);
 router.get("/members", getMembers);
 router.get("/profiles/pending", getPendingProfiles);
 
