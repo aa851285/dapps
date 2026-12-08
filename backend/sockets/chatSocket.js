@@ -1,3 +1,4 @@
+import { isBlocked } from "../models/MemberBlock.js";
 
 import jwt from "jsonwebtoken";
 
@@ -120,7 +121,7 @@ export function setupChatSocket(io) {
             (id) => id.toString() !== userId
           );
 
-          if (!recipient) return;
+          if (!recipient || await isBlocked(userId,recipient)) return;
 
           io.to(
             `user:${recipient.toString()}`
@@ -154,7 +155,7 @@ export function setupChatSocket(io) {
             (id) => id.toString() !== userId
           );
 
-          if (!recipient) return;
+          if (!recipient || await isBlocked(userId,recipient)) return;
 
           io.to(
             `user:${recipient.toString()}`
