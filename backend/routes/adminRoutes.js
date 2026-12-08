@@ -10,6 +10,8 @@ import {
   getAdminStats,
   getAdminOperations,
   getAdminAnalytics,
+  getMemberReports,
+  reviewMemberReport,
   getMembers,
   getPendingProfiles,
   reviewProfile,
@@ -46,6 +48,8 @@ router.get("/me", adminMe);
 router.get("/stats", getAdminStats);
 router.get("/operations", getAdminOperations);
 router.get("/analytics", getAdminAnalytics);
+router.get("/reports", getMemberReports);
+router.patch("/reports/:reportId", requireOrigin, adminWriteLimiter, reviewMemberReport);
 router.get("/members", getMembers);
 router.get("/profiles/pending", getPendingProfiles);
 
