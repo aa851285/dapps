@@ -1,3 +1,4 @@
+import MemberProfileDialog from "../../components/common/MemberProfileDialog";
 import DiscoveryPhoto from "./DiscoveryPhoto";
 import ReportMemberButton from "../../components/common/ReportMemberButton";
 import BlockMemberButton from "../../components/common/BlockMemberButton";
@@ -37,6 +38,8 @@ const goalLabels = {
 
 export default function Discover() {
   const [members, setMembers] = useState([]);
+  const [profileId,setProfileId]=useState(null);
+  const selectedProfile=members.find(member=>member.userId===profileId);
   const [view,setView]=useState("focus");
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState(null);
@@ -471,6 +474,7 @@ const handleAction = async (member, action) => {
               >
                 <DiscoveryPhoto member={member} focus={view==="focus"} disabled={Boolean(actingId)} onDecision={action=>handleAction(member,action).catch(()=>{})}/>
                 {/* DETAILS */}
+                <button type="button" disabled={Boolean(actingId)} onClick={()=>{setActionError("");setPremiumNotice("");setProfileId(member.userId);}} className="mx-5 mt-4 rounded-xl border border-brand/30 px-4 py-3 text-sm font-semibold text-brand-light hover:bg-brand/10">View full profile</button>
                 <div className="space-y-4 p-5">
                   <details className="rounded-xl border border-white/10 px-3 py-2"><summary className="cursor-pointer text-xs text-gray-400">Safety options</summary><div className="mt-3 flex flex-wrap gap-2">
                   <BlockMemberButton userId={member.userId} name={member.displayName} onBlocked={id=>{setMembers(items=>items.filter(item=>item.userId!==id));setNotification("Member blocked.");}}/>
@@ -536,6 +540,7 @@ const handleAction = async (member, action) => {
         )}
       </main>
 
+      {selectedProfile&&!newMatch&&<MemberProfileDialog key={selectedProfile.userId} member={selectedProfile} busy={Boolean(actingId)} error={actionError||premiumNotice} onClose={()=>setProfileId(null)} onDecision={async action=>{try{if(await handleAction(selectedProfile,action))setProfileId(null);}catch{}}} onBlocked={id=>{setMembers(items=>items.filter(item=>item.userId!==id));setProfileId(null);setNotification("Member blocked.");}}/>}
       {/* MUTUAL MATCH MODAL */}
       {newMatch && (
         <div
