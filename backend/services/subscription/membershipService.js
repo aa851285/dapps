@@ -70,6 +70,7 @@ export function getMembershipDetails(user) {
 
     features: {
       dailyLikes: plan.dailyLikes,
+      dailySuperLikes: plan.dailySuperLikes,
       dailyAI: plan.dailyAI,
       seeLikes: plan.seeLikes,
       advancedFilters: plan.advancedFilters,
