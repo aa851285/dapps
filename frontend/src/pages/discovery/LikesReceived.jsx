@@ -90,7 +90,7 @@ function PremiumLockedCard({ count }) {
 
         <Link
           to="/premium"
-          className="mt-8 inline-flex items-center justify-center gap-3 rounded-xl bg-brand px-8 py-4 text-sm font-bold text-white transition hover:bg-brand-dark"
+          className="mt-8 inline-flex items-center justify-center gap-3 ll-primary rounded-xl px-8 py-4 text-sm font-bold text-white transition hover:bg-brand-dark"
         >
           <FaCrown />
           Explore Premium
@@ -253,7 +253,7 @@ export default function LikesReceived() {
               {members.map((member) => (
                 <article
                   key={member.userId}
-                  className="overflow-hidden rounded-3xl border border-white/10 bg-[#211a2c] transition hover:border-brand/30"
+                  className="ll-surface ll-lift overflow-hidden rounded-3xl transition hover:border-brand/30"
                 >
                   <div className="relative aspect-[4/4.5] overflow-hidden bg-[#34263f]">
                     {member.primaryPhoto ? (
