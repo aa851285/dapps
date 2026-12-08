@@ -1,3 +1,4 @@
+import MatchCelebration from "./MatchCelebration";
 import MemberProfileDialog from "../../components/common/MemberProfileDialog";
 import DiscoveryPhoto from "./DiscoveryPhoto";
 import ReportMemberButton from "../../components/common/ReportMemberButton";
@@ -224,7 +225,7 @@ const handleAction = async (member, action) => {
         );
 
         if (data.matched) {
-          setNewMatch(data.member);
+          setNewMatch({member:data.member,matchId:data.matchId});
         } else {
           setNotification(
             `You liked ${member.displayName}.`
@@ -541,58 +542,7 @@ const handleAction = async (member, action) => {
       </main>
 
       {selectedProfile&&!newMatch&&<MemberProfileDialog key={selectedProfile.userId} member={selectedProfile} busy={Boolean(actingId)} error={actionError||premiumNotice} onClose={()=>setProfileId(null)} onDecision={async action=>{try{if(await handleAction(selectedProfile,action))setProfileId(null);}catch{}}} onBlocked={id=>{setMembers(items=>items.filter(item=>item.userId!==id));setProfileId(null);setNotification("Member blocked.");}}/>}
-      {/* MUTUAL MATCH MODAL */}
-      {newMatch && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="New mutual match"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-5 backdrop-blur-sm"
-        >
-          <div className="w-full max-w-md rounded-3xl border border-brand/40 bg-[#211629] p-8 text-center shadow-2xl shadow-brand/10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand/20">
-              <FaHeart className="animate-pulse text-4xl text-brand" />
-            </div>
-
-            <h2 className="mt-6 font-heading text-4xl font-extrabold text-brand-light">
-              It's a Match!
-            </h2>
-
-            <p className="mt-4 text-sm leading-7 text-gray-300">
-              You and <strong>{newMatch.displayName}</strong>
-              {" "}liked each other!
-            </p>
-
-            <div className="mx-auto mt-6 h-32 w-32 overflow-hidden rounded-full border-4 border-brand/40 bg-brand/10">
-              {newMatch.primaryPhoto ? (
-                <img
-                  src={newMatch.primaryPhoto}
-                  alt={newMatch.displayName}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <FaUserCircle className="mx-auto mt-7 text-6xl text-brand-light" />
-              )}
-            </div>
-
-            <Link
-              to="/matches"
-              className="mt-8 flex items-center justify-center gap-3 rounded-xl bg-brand px-6 py-4 text-sm font-bold hover:bg-brand-dark"
-            >
-              <FaHeart />
-              View My Matches
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setNewMatch(null)}
-              className="mt-4 text-sm text-gray-400 hover:text-white"
-            >
-              Keep Discovering
-            </button>
-          </div>
-        </div>
-      )}
+      {newMatch&&<MatchCelebration match={newMatch} onClose={()=>setNewMatch(null)}/>}
 
       <footer className="py-8 text-center text-xs text-gray-600">
         © {new Date().getFullYear()} LastLink
