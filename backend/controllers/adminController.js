@@ -1,3 +1,4 @@
+import MemberReport from "../models/MemberReport.js";
 
 import mongoose from "mongoose";
 
@@ -522,4 +523,23 @@ export const getAdminAnalytics = async (req,res) => {
     });
     res.json({success:true,days,points,activeTrials});
   }catch(error){return sendServerError(res,error);}
+};
+
+export const getMemberReports=async(req,res)=>{
+ try{
+  const status=["open","reviewed","dismissed"].includes(req.query.status)?req.query.status:"open";
+  const page=Math.min(10000,Math.max(1,parseInt(req.query.page,10)||1));
+  const filter={status};
+  const [rows,total]=await Promise.all([MemberReport.find(filter).sort({createdAt:-1,_id:-1}).skip((page-1)*25).limit(25).populate("reporter","name").populate("target","name isActive").lean(),MemberReport.countDocuments(filter)]);
+  return res.json({success:true,total,page,pages:Math.max(1,Math.ceil(total/25)),reports:rows});
+ }catch(e){return sendServerError(res,e);}
+};
+export const reviewMemberReport=async(req,res)=>{
+ try{
+  const {status,note=""}=req.body||{};
+  if(!validId(req.params.reportId)||!["reviewed","dismissed"].includes(status)||typeof note!=="string"||!note.trim()||note.length>500)return res.status(400).json({success:false,message:"A valid decision and review note are required."});
+  const report=await MemberReport.findOneAndUpdate({_id:req.params.reportId,status:"open"},{$set:{status,reviewNote:note.trim(),reviewedBy:req.user._id,reviewedAt:new Date()}},{new:true,runValidators:true});
+  if(!report)return res.status(409).json({success:false,message:"Report unavailable or already reviewed."});
+  return res.json({success:true,message:"Report decision saved."});
+ }catch(e){return sendServerError(res,e);}
 };
