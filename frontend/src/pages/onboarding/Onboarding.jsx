@@ -155,12 +155,12 @@ function validateStep(step, form) {
     }
 
     if (
-      form.preferences.minAge < 21 ||
+      form.preferences.minAge < 30 ||
       form.preferences.maxAge > 100 ||
       form.preferences.minAge >
       form.preferences.maxAge
     ) {
-      return "Choose a valid age range between 21 and 100.";
+      return "Choose a valid age range between 30 and 100.";
     }
 
     if (
@@ -960,7 +960,7 @@ export default function Onboarding() {
                       <input
                         id="minAge"
                         type="number"
-                        min={21}
+                        min={30}
                         max={100}
                         value={form.preferences.minAge}
                         onChange={(event) =>
@@ -982,7 +982,7 @@ export default function Onboarding() {
                       <input
                         id="maxAge"
                         type="number"
-                        min={21}
+                        min={30}
                         max={100}
                         value={form.preferences.maxAge}
                         onChange={(event) =>

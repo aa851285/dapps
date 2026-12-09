@@ -1,3 +1,4 @@
+import { AGE_RESTRICTION, meetsMinimumAge } from "../utils/memberAge.js";
 
 import jwt from "jsonwebtoken";
 
@@ -74,6 +75,10 @@ export function setupChatSocket(io) {
         return next(
           new Error("Account unavailable.")
         );
+      }
+
+      if (!meetsMinimumAge(user.dateOfBirth)) {
+        return next(new Error(AGE_RESTRICTION.message));
       }
 
       socket.data.userId = user._id.toString();

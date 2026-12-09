@@ -10,13 +10,13 @@ getLikesReceived,
 } from "../controllers/discoverController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
-import { requireAge21 } from "../middleware/ageMiddleware.js";
+import { requireMinimumAge } from "../middleware/ageMiddleware.js";
 import { requireVerified } from "../middleware/verifiedMiddleware.js";
 
 const router = express.Router();
 
 router.use(protect);
-router.use(requireAge21);
+router.use(requireMinimumAge);
 router.use(requireVerified);
 
 // Same-origin check for like and pass actions.

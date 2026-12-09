@@ -1,4 +1,4 @@
-const MINIMUM_AGE = 21;
+import { MINIMUM_AGE } from "../../utils/memberAge.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 

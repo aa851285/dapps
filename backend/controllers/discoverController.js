@@ -1,4 +1,5 @@
 
+import { calculateAge, meetsMinimumAge, MINIMUM_AGE } from "../utils/memberAge.js";
 import mongoose from "mongoose";
 
 import Profile from "../models/Profile.js";
@@ -16,30 +17,6 @@ import {
 } from "../services/subscription/membershipService.js";
 
 
-
-function calculateAge(dateOfBirth) {
-  if (!dateOfBirth) return null;
-
-  const date = new Date(dateOfBirth);
-  if (Number.isNaN(date.getTime())) return null;
-
-  const today = new Date();
-
-  let age =
-    today.getUTCFullYear() -
-    date.getUTCFullYear();
-
-  const birthdayPassed =
-    today.getUTCMonth() > date.getUTCMonth() ||
-    (
-      today.getUTCMonth() === date.getUTCMonth() &&
-      today.getUTCDate() >= date.getUTCDate()
-    );
-
-  if (!birthdayPassed) age--;
-
-  return age;
-}
 
 function genderAllowed(allowed, gender) {
   return Array.isArray(allowed) &&
@@ -65,7 +42,7 @@ function canDiscover(myProfile, myUser, candidate) {
     targetUser.dateOfBirth
   );
 
-  if (myAge === null || targetAge === null) {
+  if ((myAge ?? -1) < MINIMUM_AGE || (targetAge ?? -1) < MINIMUM_AGE) {
     return false;
   }
 
@@ -577,7 +554,7 @@ export const getMyMatches = async (req, res) => {
 
     const profileMap = new Map(
       profiles
-        .filter(p => p.user?.isActive)
+        .filter(p => p.user?.isActive && meetsMinimumAge(p.user.dateOfBirth))
         .map(p => [p.user._id.toString(), p])
     );
 
@@ -682,7 +659,7 @@ export const getLikesReceived = async (req, res) => {
 
     const profileMap = new Map(
       profiles
-        .filter((profile) => profile.user?.isActive)
+        .filter((profile) => profile.user?.isActive && meetsMinimumAge(profile.user.dateOfBirth))
         .map((profile) => [
           profile.user._id.toString(),
           profile,

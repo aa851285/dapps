@@ -41,7 +41,7 @@ const sections = [
     title: "2. Age Requirements",
     paragraphs: [
       "LastLink is intended exclusively for adults aged 18 years or older.",
-      "Individuals under 21 are not permitted to create an account or use member dating features.",
+      "Individuals under 30 are not permitted to create an account or use member dating features.",
       "If we discover that an account belongs to someone under the minimum permitted age, we may restrict or remove the account and handle its associated information according to applicable legal requirements.",
     ],
   },

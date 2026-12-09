@@ -112,7 +112,7 @@ export const INITIAL_PROFILE = {
   relationshipGoal: "",
   interests: [],
   preferences: {
-    minAge: 21,
+    minAge: 30,
     maxAge: 50,
     maxDistanceKm: 161,
     showMe: [],
@@ -138,8 +138,8 @@ export const mapProfileToForm = (profile) => ({
   relationshipGoal: profile?.relationshipGoal || "",
   interests: profile?.interests || [],
   preferences: {
-    minAge: profile?.preferences?.minAge ?? 21,
-    maxAge: profile?.preferences?.maxAge ?? 50,
+    minAge: Math.max(30, profile?.preferences?.minAge ?? 30),
+    maxAge: Math.max(30, profile?.preferences?.maxAge ?? 50),
     maxDistanceKm:
       profile?.preferences?.maxDistanceKm ?? 161,
     showMe: profile?.preferences?.showMe || [],

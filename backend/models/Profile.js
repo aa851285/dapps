@@ -1,3 +1,4 @@
+import { MINIMUM_AGE } from "../utils/memberAge.js";
 import mongoose from "mongoose";
 
 const {
@@ -127,14 +128,14 @@ const profileSchema = new Schema({
 
     minAge: {
       type: Number,
-      min: 21,
+      min: MINIMUM_AGE,
       max: 100,
-      default: 21,
+      default: MINIMUM_AGE,
     },
 
     maxAge: {
       type: Number,
-      min: 21,
+      min: MINIMUM_AGE,
       max: 100,
       default: 50,
     },
@@ -236,8 +237,11 @@ const profileSchema = new Schema({
   timestamps: true,
 });
 
-// Validate discovery age range
+// Normalize preferences saved under the previous minimum before validating.
 profileSchema.pre("validate", function () {
+  this.preferences.minAge = Math.max(MINIMUM_AGE, this.preferences.minAge);
+  this.preferences.maxAge = Math.max(MINIMUM_AGE, this.preferences.maxAge);
+
   if (
     this.preferences.minAge >
     this.preferences.maxAge

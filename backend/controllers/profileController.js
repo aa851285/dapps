@@ -1,3 +1,4 @@
+import { MINIMUM_AGE } from "../utils/memberAge.js";
 import {
     z
 } from "zod";
@@ -45,8 +46,8 @@ const profileUpdateSchema = z.object({
     }).strict().optional(),
 
     preferences: z.object({
-        minAge: z.number().int().min(21).max(100).optional(),
-        maxAge: z.number().int().min(21).max(100).optional(),
+        minAge: z.number().int().min(MINIMUM_AGE).max(100).optional(),
+        maxAge: z.number().int().min(MINIMUM_AGE).max(100).optional(),
         maxDistanceKm: z.number()
             .min(1)
             .max(805)

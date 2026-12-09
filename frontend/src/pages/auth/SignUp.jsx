@@ -44,45 +44,15 @@ const labelClass =
   "mb-2 flex items-center gap-2 text-sm font-semibold text-gray-300";
 
 const getMaxBirthDate = () => {
-  const now = new Date();
-
-  const cutoff = new Date(
-    now.getFullYear() - 21,
-    now.getMonth(),
-    now.getDate()
-  );
-
-  const year = cutoff.getFullYear();
-  const month = String(
-    cutoff.getMonth() + 1
-  ).padStart(2, "0");
-  const day = String(
-    cutoff.getDate()
-  ).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-};
-
-const isAtLeast21 = (dateString) => {
-  if (!dateString) return false;
-
-  const birth = new Date(`${dateString}T00:00:00Z`);
   const today = new Date();
-
-  if (Number.isNaN(birth.getTime())) {
-    return false;
-  }
-
-  const cutoff = new Date(
-    Date.UTC(
-      today.getUTCFullYear() - 21,
-      today.getUTCMonth(),
-      today.getUTCDate()
-    )
-  );
-
-  return birth <= cutoff;
+  const year = today.getUTCFullYear() - 30;
+  const month = today.getUTCMonth();
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(today.getUTCDate(), lastDay)))
+    .toISOString().slice(0, 10);
 };
+
+const isAtLeast30 = (dateString) => Boolean(dateString && dateString <= getMaxBirthDate());
 
 const getPasswordStrength = (password) => {
   let score = 0;
@@ -212,9 +182,9 @@ export default function SignUp() {
 
     if (!form.dateOfBirth) {
       errors.dateOfBirth = "Please select your date of birth.";
-    } else if (!isAtLeast21(form.dateOfBirth)) {
+    } else if (!isAtLeast30(form.dateOfBirth)) {
       errors.dateOfBirth =
-        "You must be at least 21 years old to join LastLink.";
+        "You must be at least 30 years old to join LastLink.";
     }
 
     if (!form.gender) {
@@ -471,7 +441,7 @@ export default function SignUp() {
 
           <p className="mt-2 text-xs leading-5 text-gray-500">
             <FaShieldAlt className="mr-1 inline text-brand" />
-            LastLink is exclusively for adults aged 21
+            LastLink is exclusively for adults aged 30
             and older.
           </p>
 
@@ -771,7 +741,7 @@ export default function SignUp() {
             />
 
             <span className="text-xs leading-6 text-gray-400">
-              I confirm that I am at least 21 years old,
+              I confirm that I am at least 30 years old,
               and I agree to LastLink's{" "}
               <Link
                 to="/legal/terms"

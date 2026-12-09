@@ -58,8 +58,8 @@ function mapForm(profile) {
     },
     interests: [...(profile?.interests || [])],
     preferences: {
-      minAge: profile?.preferences?.minAge ?? 21,
-      maxAge: profile?.preferences?.maxAge ?? 50,
+      minAge: Math.max(30, profile?.preferences?.minAge ?? 30),
+      maxAge: Math.max(30, profile?.preferences?.maxAge ?? 50),
       maxDistanceKm:
         profile?.preferences?.maxDistanceKm ?? 100,
       showMe: [
@@ -241,7 +241,7 @@ export default function MyProfile() {
     const pref = form.preferences;
 
     if (
-      pref.minAge < 21 ||
+      pref.minAge < 30 ||
       pref.maxAge > 100 ||
       pref.minAge > pref.maxAge ||
       pref.maxDistanceKm < 1 ||
@@ -745,7 +745,7 @@ export default function MyProfile() {
                     <Field
                       label="Minimum Age"
                       type="number"
-                      min={21}
+                      min={30}
                       max={100}
                       value={form.preferences.minAge}
                       onChange={(v) =>
@@ -755,7 +755,7 @@ export default function MyProfile() {
                     <Field
                       label="Maximum Age"
                       type="number"
-                      min={21}
+                      min={30}
                       max={100}
                       value={form.preferences.maxAge}
                       onChange={(v) =>

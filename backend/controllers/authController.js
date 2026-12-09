@@ -1,6 +1,8 @@
 
 import { z } from "zod";
 import User from "../models/User.js";
+import { meetsMinimumAge, MINIMUM_AGE } from "../utils/memberAge.js";
+import { recordAuthActivity } from "../services/adminEmail.js";
 import {
   createSession,
   clearSession,
@@ -38,39 +40,6 @@ const loginSchema = z.object({
 }).strict();
 
 
-function isAdult(dateString) {
-  if (
-    typeof dateString !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(dateString)
-  ) {
-    return false;
-  }
-
-  const birthDate = new Date(
-    `${dateString}T00:00:00Z`
-  );
-
-  if (
-    Number.isNaN(birthDate.getTime()) ||
-    birthDate.toISOString().slice(0, 10) !== dateString
-  ) {
-    return false;
-  }
-
-  const now = new Date();
-
-  const cutoff = new Date(
-    Date.UTC(
-      now.getUTCFullYear() - 21,
-      now.getUTCMonth(),
-      now.getUTCDate()
-    )
-  );
-
-  return birthDate <= cutoff;
-}
-
-
 function publicUser(user) {
   return {
     id: user._id.toString(),
@@ -99,10 +68,10 @@ export const register = async (req, res) => {
     const data = parsed.data;
     const email = data.email.toLowerCase().trim();
 
-    if (!isAdult(data.dateOfBirth)) {
+    if (!meetsMinimumAge(data.dateOfBirth)) {
       return res.status(400).json({
         success: false,
-        message: "You must be at least 21 years old to join LastLink.",
+        message: `You must be at least ${MINIMUM_AGE} years old to join LastLink.`,
       });
     }
 
@@ -130,6 +99,8 @@ export const register = async (req, res) => {
     });
 
     createSession(res, user._id);
+
+    void recordAuthActivity("signup", user._id, user.createdAt);
 
     return res.status(201).json({
       success: true,
@@ -193,6 +164,8 @@ export const login = async (req, res) => {
     await user.save();
 
     createSession(res, user._id);
+
+    void recordAuthActivity("signin", user._id, user.lastLoginAt);
 
     return res.json({
       success: true,

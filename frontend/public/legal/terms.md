@@ -12,7 +12,7 @@ These Terms of Service and User Agreement (“Terms”) establish the legally bi
 By creating an account, accessing the Platform, selecting a membership, or using any of our services, you acknowledge that you have read, understood, and agreed to these Terms.
 If you do not agree to these Terms, you must discontinue using the Platform and refrain from registering for membership.
 By accepting these Terms, you confirm that:
-You are at least 21 years old.
+You are at least 30 years old.
 You have the legal capacity to enter into a binding agreement.
 All information provided during registration is accurate and truthful.
 You will use the Platform for legitimate personal dating and relationship purposes.

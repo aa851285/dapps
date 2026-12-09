@@ -103,7 +103,7 @@ export default function AuthLayout() {
 
           <span className="flex items-center gap-2">
             <FaLock />
-            Members 21+
+            Members 30+
           </span>
         </div>
       </aside>
@@ -125,7 +125,7 @@ export default function AuthLayout() {
 
           <div className="ml-auto flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.035] px-4 py-2 text-xs text-gray-400">
             <FaShieldAlt className="text-brand-light" />
-            21+ Members Only
+            30+ Members Only
           </div>
         </div>
 

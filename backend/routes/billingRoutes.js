@@ -4,7 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import {
   protect,
 } from "../middleware/authMiddleware.js";
-import { requireAge21 } from "../middleware/ageMiddleware.js";
+import { requireMinimumAge } from "../middleware/ageMiddleware.js";
 import { requirePhotoOrigin as requireOrigin } from "../middleware/photoOrigin.js";
 
 import {
@@ -28,7 +28,7 @@ const limiter = rateLimit({
 
 router.get("/config", getBillingConfig);
 router.get("/me", getMyBilling);
-router.post("/checkout", requireOrigin, requireAge21, limiter, startCheckout);
+router.post("/checkout", requireOrigin, requireMinimumAge, limiter, startCheckout);
 router.post("/portal", requireOrigin, limiter, openPortal);
 router.post("/refresh", requireOrigin, limiter, refreshBilling);
 

@@ -2,6 +2,7 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 
+import { requireMinimumAge } from "../middleware/ageMiddleware.js";
 import { protect } from "../middleware/authMiddleware.js";
 
 import {
@@ -40,6 +41,7 @@ router.get("/me", getMySubscription);
 router.post(
   "/trial/start",
   checkOrigin,
+  requireMinimumAge,
   trialLimiter,
   startTrial
 );

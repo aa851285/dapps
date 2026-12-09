@@ -15,6 +15,7 @@ import { setupChatSocket } from "./sockets/chatSocket.js";
 
 // Database
 import connectDB from "./config/db.js";
+import { startAdminReports } from "./services/adminEmail.js";
 
 // API Routes
 import authRoutes from "./routes/authRoutes.js";
@@ -189,6 +190,7 @@ async function startServer() {
     }
 
     await connectDB();
+    startAdminReports();
 
     httpServer.listen(PORT, () => {
       console.log("=================================");

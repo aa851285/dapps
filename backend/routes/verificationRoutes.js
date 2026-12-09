@@ -2,7 +2,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 
 import { protect } from "../middleware/authMiddleware.js";
-import { requireAge21 } from "../middleware/ageMiddleware.js";
+import { requireMinimumAge } from "../middleware/ageMiddleware.js";
 import { requirePhotoOrigin as requireOrigin } from "../middleware/photoOrigin.js";
 import {
   getStatus,
@@ -13,7 +13,7 @@ import {
 const router = express.Router();
 
 router.use(protect);
-router.use(requireAge21);
+router.use(requireMinimumAge);
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,

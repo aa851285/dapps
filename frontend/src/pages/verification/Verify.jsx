@@ -9,7 +9,7 @@ const MESSAGES = {
   in_review: "Your verification is being reviewed.",
   declined: "We could not verify your ID.",
   dob_mismatch: "The date of birth on your ID does not match your account. Please contact support.",
-  under_age: "You must be at least 21 to use LastLink.",
+  under_age: "You must be at least 30 to use LastLink.",
 };
 
 const button =
