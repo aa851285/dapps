@@ -1,6 +1,8 @@
 # Admin emails
 
-Add the settings in [.env.example](.env.example) to the backend's existing environment. Set `ADMIN_NOTIFICATION_EMAIL` to the admin inbox and use the mail host, port and mailbox credentials from your hosting provider. The example uses `notifications@lastlinkdating.com` as the sending mailbox. Port 465 uses implicit TLS and other ports require STARTTLS.
+Keep the backend's existing SMTP and `MAIL_*` variables. Set `ADMIN_NOTIFICATION_EMAIL` to the inbox that should receive sign-up alerts, sign-in alerts, and weekly reports. See [.env.example](.env.example) for the variable names.
+
+Set `SMTP_SECURE=true` for implicit TLS or `false` for required STARTTLS. If omitted, implicit TLS is selected for port 465. The sending address comes from `MAIL_FROM_ADDRESS`, with `SMTP_FROM` and then `SMTP_USER` as fallbacks. `MAIL_FROM_NAME` and `MAIL_REPLY_TO` set the display name and reply-to address.
 
 After the backend restarts, it sends an alert on each successful sign-up and explicit sign-in. Alerts include an account ID and UTC timestamp. Email errors are logged independently of authentication.
 

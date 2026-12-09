@@ -24,22 +24,29 @@ function getMailer() {
   if (!mailer) {
     const { SMTP_HOST, SMTP_USER, SMTP_PASS, ADMIN_NOTIFICATION_EMAIL } = process.env;
     const port = Number(process.env.SMTP_PORT || 465);
+    const secure = process.env.SMTP_SECURE?.trim().toLowerCase() ?? String(port === 465);
+    const fromAddress = process.env.MAIL_FROM_ADDRESS || process.env.SMTP_FROM || SMTP_USER;
 
     if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !ADMIN_NOTIFICATION_EMAIL) {
       throw new Error("Admin email requires SMTP_HOST, SMTP_USER, SMTP_PASS and ADMIN_NOTIFICATION_EMAIL.");
     }
 
+    if (secure !== "true" && secure !== "false") {
+      throw new Error("SMTP_SECURE must be true or false.");
+    }
+
     mailer = nodemailer.createTransport({
       host: SMTP_HOST,
       port,
-      secure: port === 465,
-      requireTLS: port !== 465,
+      secure: secure === "true",
+      requireTLS: secure === "false",
       auth: { user: SMTP_USER, pass: SMTP_PASS },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 30_000,
     }, {
-      from: process.env.SMTP_FROM || SMTP_USER,
+      from: { name: process.env.MAIL_FROM_NAME || "", address: fromAddress },
+      replyTo: process.env.MAIL_REPLY_TO || undefined,
       to: ADMIN_NOTIFICATION_EMAIL,
     });
   }
